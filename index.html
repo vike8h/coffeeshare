@@ -1312,11 +1312,20 @@ let currentMode = 'inet'; // 'inet' | 'local'
 let currentDir  = 'send'; // 'send' | 'recv'
 
 let recvChunks = [], recvMeta = null, recvSize = 0;
+let recvTransferActive = false;
+let sendTransferActive = false;
+let inetSendRunId = 0;
+let localSendRunId = 0;
+let activeObjectUrls = [];
 
 let localBC = null;
 let localChannelId = null;
+let localRecvBC = null;
+let localRecvTimer = null;
 
 const CHUNK = 64 * 1024;
+const MAX_BUFFERED = 4 * 1024 * 1024;
+const LOW_BUFFERED = 1 * 1024 * 1024;
 
 // ============================================================
 // MODE + DIRECTION SWITCHING
@@ -1394,8 +1403,13 @@ function buildPeerId() {
 }
 
 function restartPeer() {
+  inetSendRunId++;
+  sendTransferActive = false;
+  if (conn) { try { conn.close(); } catch(e) {} conn = null; }
   if (peer) { try { peer.destroy(); } catch(e) {} peer = null; }
+  myPeerId = null;
   setShow('share-block', false);
+  hideTunnel('send');
   showStatus('send-status', 'waiting', 'Getting a new sender ID…');
   initPeer();
 }
@@ -1403,6 +1417,23 @@ function restartPeer() {
 // ============================================================
 // PEER (INTERNET)
 // ============================================================
+function handlePeerError(e) {
+  const isRecv = currentDir === 'recv' && currentMode === 'inet';
+  const statusId = isRecv ? 'recv-status' : 'send-status';
+  const type = e && e.type;
+
+  if (type === 'unavailable-id') {
+    showStatus('send-status', 'err', 'That ID is already taken. Change the custom ID and try again.');
+  } else if (type === 'peer-unavailable') {
+    showStatus('recv-status', 'err', 'Sender not found. Check the ID and make sure the sender tab is open.');
+    recvTransferActive = false;
+  } else if (type === 'network' || type === 'server-error' || type === 'socket-error' || type === 'socket-closed') {
+    showStatus(statusId, 'err', 'Lost connection to the relay. Check your internet and reload.');
+  } else {
+    showStatus(statusId, 'err', 'Could not connect to the relay. Check your internet and reload.');
+  }
+}
+
 function initPeer() {
   const id = buildPeerId();
   peer = id ? new Peer(id, { debug: 0 }) : new Peer({ debug: 0 });
@@ -1414,19 +1445,41 @@ function initPeer() {
   });
 
   peer.on('connection', c => {
+    if (conn && conn !== c) {
+      try { conn.close(); } catch(e) {}
+    }
     conn = c;
-    showStatus('send-status', 'live', 'Receiver connected. Sending…');
-    conn.on('open', () => { if (selectedFiles.length) sendFiles(); });
-    conn.on('error', () => showStatus('send-status', 'err', 'Connection dropped. Ask the receiver to try again.'));
+    inetSendRunId++;
+    sendTransferActive = false;
+    showStatus('send-status', 'live', selectedFiles.length ? 'Receiver connected. Preparing…' : 'Receiver connected. Choose files to send.');
+
+    conn.on('open', () => {
+      if (selectedFiles.length) sendFiles();
+      else showStatus('send-status', 'ok', 'Receiver connected. Choose files to start sending.');
+    });
+
+    conn.on('close', () => {
+      if (sendTransferActive) {
+        inetSendRunId++;
+        sendTransferActive = false;
+        showStatus('send-status', 'err', 'Receiver disconnected before the transfer finished.');
+      }
+    });
+
+    conn.on('error', () => {
+      inetSendRunId++;
+      sendTransferActive = false;
+      showStatus('send-status', 'err', 'Connection dropped. Ask the receiver to try again.');
+    });
   });
 
-  peer.on('error', e => {
-    if (e.type === 'unavailable-id') {
-      showStatus('send-status', 'err', 'That ID is already taken. Change the custom ID and try again.');
-    } else {
-      showStatus('send-status', 'err', 'Could not connect to the relay. Check your internet and reload.');
+  peer.on('disconnected', () => {
+    if (!sendTransferActive && !recvTransferActive) {
+      showStatus(currentDir === 'recv' ? 'recv-status' : 'send-status', 'waiting', 'Relay connection paused. Reconnecting…');
     }
   });
+
+  peer.on('error', handlePeerError);
 }
 
 // ============================================================
@@ -1454,11 +1507,19 @@ function onFileSelect(fileList, mode) {
     renderFileList('file-pill-list', selectedFiles, 'inet');
     setShow('add-more-row', true);
     if (myPeerId) revealShareBlock(myPeerId);
+    // Reset input values so re-selecting the same file triggers onchange
+    document.getElementById('file-input').value = '';
+    const more = document.getElementById('file-input-more');
+    if (more) more.value = '';
+    if (conn && conn.open && !sendTransferActive) sendFiles();
   } else {
     localSelectedFiles = localSelectedFiles.concat(incoming);
     document.getElementById('local-dropzone').style.display = 'none';
     renderFileList('local-file-pill-list', localSelectedFiles, 'local');
     setShow('local-add-more-row', true);
+    document.getElementById('local-file-input').value = '';
+    const localMore = document.getElementById('local-file-input-more');
+    if (localMore) localMore.value = '';
     // Restart the local channel so it carries the full, current batch.
     startLocalServer(localSelectedFiles);
   }
@@ -1483,6 +1544,8 @@ function renderFileList(listId, files, mode) {
 
 function removeFile(mode, idx) {
   if (mode === 'inet') {
+    inetSendRunId++;
+    sendTransferActive = false;
     selectedFiles.splice(idx, 1);
     if (selectedFiles.length) {
       renderFileList('file-pill-list', selectedFiles, 'inet');
@@ -1493,8 +1556,10 @@ function removeFile(mode, idx) {
       document.getElementById('file-input').value = '';
       setShow('add-more-row', false);
       hideTunnel('send');
+      if (myPeerId) showStatus('send-status', 'ok', 'Your ID is ready. Choose files to share.');
     }
   } else {
+    localSendRunId++;
     localSelectedFiles.splice(idx, 1);
     if (localSelectedFiles.length) {
       renderFileList('local-file-pill-list', localSelectedFiles, 'local');
@@ -1516,7 +1581,7 @@ function removeFile(mode, idx) {
 // ============================================================
 function revealShareBlock(id) {
   document.getElementById('share-block').classList.add('show');
-  const link = location.href.split('?')[0] + '?rid=' + id;
+  const link = location.href.split('?')[0] + '?rid=' + encodeURIComponent(id);
   document.getElementById('share-link').textContent = link;
   const qrCanvas = document.getElementById('qr-canvas');
   qrCanvas.innerHTML = '';
@@ -1531,63 +1596,181 @@ function revealShareBlock(id) {
 
 function copyText(textElId, btnId) {
   const text = document.getElementById(textElId).textContent;
-  navigator.clipboard.writeText(text).then(() => {
-    const btn = document.getElementById(btnId);
+  const btn = document.getElementById(btnId);
+  const flash = () => {
+    if (!btn) return;
     const orig = btn.textContent;
     btn.textContent = 'Copied';
-    setTimeout(() => btn.textContent = orig, 1800);
-  }).catch(() => {
-    const ta = document.createElement('textarea');
-    ta.value = text; document.body.appendChild(ta);
-    ta.select(); document.execCommand('copy');
-    document.body.removeChild(ta);
+    setTimeout(() => { btn.textContent = orig; }, 1800);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(flash).catch(() => fallbackCopy(text, flash));
+  } else {
+    fallbackCopy(text, flash);
+  }
+}
+
+function fallbackCopy(text, onDone) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.setAttribute('readonly', '');
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand('copy'); } catch(e) {}
+  document.body.removeChild(ta);
+  if (onDone) onDone();
+}
+
+// ============================================================
+// STREAMING + BACKPRESSURE HELPERS
+// ============================================================
+function calcPct(done, total) {
+  if (!total || total <= 0) return 100;
+  return Math.max(0, Math.min(100, Math.round((done / total) * 100)));
+}
+
+function chunkByteLength(data) {
+  if (!data) return 0;
+  if (typeof data.byteLength === 'number') return data.byteLength;
+  if (typeof data.size === 'number') return data.size;
+  return 0;
+}
+
+function fmtSpeed(bytesPerSec) {
+  if (!isFinite(bytesPerSec) || bytesPerSec <= 0) return '';
+  if (bytesPerSec < 1048576) return (bytesPerSec / 1024).toFixed(0) + ' KB/s';
+  return (bytesPerSec / 1048576).toFixed(1) + ' MB/s';
+}
+
+function waitForBackpressure(dc, isCancelled) {
+  if (!dc || typeof dc.bufferedAmount !== 'number' || dc.bufferedAmount <= MAX_BUFFERED) {
+    return Promise.resolve();
+  }
+  return new Promise(resolve => {
+    let settled = false;
+    let timer = null;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      if (timer) clearTimeout(timer);
+      if (dc.removeEventListener) dc.removeEventListener('bufferedamountlow', onLow);
+      resolve();
+    };
+    const onLow = () => finish();
+    try { dc.bufferedAmountLowThreshold = LOW_BUFFERED; } catch(e) {}
+    if (dc.addEventListener) dc.addEventListener('bufferedamountlow', onLow);
+    const poll = () => {
+      if (settled) return;
+      if (isCancelled() || dc.readyState !== 'open' || dc.bufferedAmount <= LOW_BUFFERED) {
+        finish();
+        return;
+      }
+      timer = setTimeout(poll, 50);
+    };
+    timer = setTimeout(poll, 50);
+  });
+}
+
+function yieldTick() {
+  return new Promise(resolve => setTimeout(resolve, 0));
+}
+
+function waitForPeerOpen(p) {
+  if (p && p.open) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    if (!p) { reject(new Error('No peer')); return; }
+    const onOpen = () => { cleanup(); resolve(); };
+    const onErr = err => { cleanup(); reject(err); };
+    const cleanup = () => {
+      p.off('open', onOpen);
+      p.off('error', onErr);
+    };
+    p.on('open', onOpen);
+    p.on('error', onErr);
   });
 }
 
 // ============================================================
-// SEND FILE (INTERNET)
+// SEND FILE (INTERNET — STREAMING WITH BACKPRESSURE)
 // ============================================================
 function sendFiles() {
-  sendFileAt(0);
+  if (!conn || !conn.open || !selectedFiles.length) return;
+  const runId = ++inetSendRunId;
+  const files = selectedFiles.slice();
+  sendTransferActive = true;
+  sendFilesLoop(files, conn, runId);
 }
 
-function sendFileAt(idx) {
-  if (idx >= selectedFiles.length) {
-    const n = selectedFiles.length;
-    showStatus('send-status', 'ok', n > 1 ? 'All ' + n + ' files sent. The receiver can now download them.' : 'File sent. The receiver can now download it.');
-    setTunnel('send', 100);
-    return;
-  }
+async function sendFilesLoop(files, activeConn, runId) {
+  const isCancelled = () => runId !== inetSendRunId || !activeConn || !activeConn.open;
+  try {
+    for (let idx = 0; idx < files.length; idx++) {
+      if (isCancelled()) return;
 
-  const file = selectedFiles[idx];
-  const label = selectedFiles.length > 1 ? '(' + (idx + 1) + '/' + selectedFiles.length + ') ' + file.name : file.name;
+      const file = files[idx];
+      const total = file.size;
+      const label = files.length > 1 ? '(' + (idx + 1) + '/' + files.length + ') ' + file.name : file.name;
 
-  const reader = new FileReader();
-  reader.onload = e => {
-    const buf = e.target.result;
-    const total = buf.byteLength;
-    let offset = 0;
+      activeConn.send({
+        type: 'meta',
+        name: file.name,
+        size: total,
+        mime: file.type || '',
+        index: idx,
+        count: files.length
+      });
 
-    conn.send({ type: 'meta', name: file.name, size: total, index: idx, count: selectedFiles.length });
-    showTunnel('send', label);
-    showStatus('send-status', 'live', 'Sending ' + label + '…');
+      showTunnel('send', label);
+      setTunnel('send', total === 0 ? 100 : 0, '');
+      showStatus('send-status', 'live', 'Sending ' + label + '…');
 
-    function sc() {
-      if (offset >= total) {
-        conn.send({ type: 'done' });
-        setTunnel('send', 100);
-        sendFileAt(idx + 1);
-        return;
+      const startedAt = performance.now();
+      let offset = 0;
+      let lastUiUpdate = 0;
+      const dc = activeConn.dataChannel || activeConn._dc || null;
+
+      while (offset < total) {
+        if (isCancelled()) return;
+
+        await waitForBackpressure(dc, isCancelled);
+        if (isCancelled()) return;
+
+        const sliceBuf = await file.slice(offset, offset + CHUNK).arrayBuffer();
+        if (isCancelled()) return;
+
+        activeConn.send({ type: 'chunk', data: sliceBuf });
+        offset += sliceBuf.byteLength;
+
+        const now = performance.now();
+        if (now - lastUiUpdate > 80 || offset >= total) {
+          const elapsedSec = Math.max((now - startedAt) / 1000, 0.001);
+          const speed = fmtSpeed(offset / elapsedSec);
+          setTunnel('send', calcPct(offset, total), speed);
+          lastUiUpdate = now;
+        }
+
+        // Yield briefly on unthrottled paths so UI stays responsive
+        if (!dc || dc.bufferedAmount <= LOW_BUFFERED) {
+          await yieldTick();
+        }
       }
-      const slice = buf.slice(offset, offset + CHUNK);
-      conn.send({ type: 'chunk', data: slice });
-      offset += slice.byteLength;
-      setTunnel('send', Math.round(offset / total * 100));
-      setTimeout(sc, 0);
+
+      if (isCancelled()) return;
+      activeConn.send({ type: 'done' });
+      setTunnel('send', 100, '');
     }
-    sc();
-  };
-  reader.readAsArrayBuffer(file);
+
+    if (isCancelled()) return;
+    sendTransferActive = false;
+    const n = files.length;
+    showStatus('send-status', 'ok', n > 1 ? 'All ' + n + ' files sent. The receiver can now download them.' : 'File sent. The receiver can now download it.');
+  } catch (err) {
+    if (runId !== inetSendRunId) return;
+    sendTransferActive = false;
+    showStatus('send-status', 'err', 'Transfer failed. Check the connection and try again.');
+  }
 }
 
 // ============================================================
@@ -1597,41 +1780,104 @@ function onRecvIdInput() {
   document.getElementById('connect-btn').disabled = !document.getElementById('recv-id').value.trim();
 }
 
-function connectToPeer() {
+async function connectToPeer() {
   const id = document.getElementById('recv-id').value.trim();
   if (!id) return;
-  if (!peer) peer = new Peer({ debug: 0 });
+
+  if (!peer) {
+    peer = new Peer({ debug: 0 });
+    peer.on('error', handlePeerError);
+  }
+
+  if (conn) {
+    try { conn.close(); } catch(e) {}
+    conn = null;
+  }
+
+  recvChunks = [];
+  recvMeta = null;
+  recvSize = 0;
+  recvTransferActive = false;
+  hideTunnel('recv');
 
   showStatus('recv-status', 'live', 'Connecting to sender…');
-  conn = peer.connect(id, { reliable: true });
 
-  conn.on('open', () => showStatus('recv-status', 'live', 'Connected. Waiting for the file…'));
+  try {
+    await waitForPeerOpen(peer);
+  } catch (err) {
+    handlePeerError(err);
+    return;
+  }
 
-  conn.on('data', d => {
+  const activeConn = peer.connect(id, { reliable: true });
+  conn = activeConn;
+  let recvStartedAt = 0;
+  let lastUiUpdate = 0;
+
+  activeConn.on('open', () => {
+    if (conn !== activeConn) return;
+    showStatus('recv-status', 'live', 'Connected. Waiting for the file…');
+  });
+
+  activeConn.on('data', d => {
+    if (conn !== activeConn || !d) return;
+
     if (d.type === 'meta') {
-      recvMeta = d; recvChunks = []; recvSize = 0;
+      recvMeta = d;
+      recvChunks = [];
+      recvSize = 0;
+      recvTransferActive = true;
+      recvStartedAt = performance.now();
+      lastUiUpdate = 0;
       const tag = (typeof d.count === 'number' && d.count > 1) ? '(' + (d.index + 1) + '/' + d.count + ') ' : '';
       showStatus('recv-status', 'live', 'Receiving ' + tag + d.name + '…');
       showTunnel('recv', tag + d.name);
-      setShow('recv-tunnel-label', true);
+      setTunnel('recv', d.size === 0 ? 100 : 0, '');
     } else if (d.type === 'chunk') {
+      if (!recvMeta) return;
       recvChunks.push(d.data);
-      recvSize += d.data.byteLength;
-      setTunnel('recv', Math.round(recvSize / recvMeta.size * 100));
+      recvSize += chunkByteLength(d.data);
+      const now = performance.now();
+      if (now - lastUiUpdate > 80 || recvSize >= recvMeta.size) {
+        const elapsedSec = Math.max((now - recvStartedAt) / 1000, 0.001);
+        setTunnel('recv', calcPct(recvSize, recvMeta.size), fmtSpeed(recvSize / elapsedSec));
+        lastUiUpdate = now;
+      }
     } else if (d.type === 'done') {
+      if (!recvMeta) return;
       const isLast = !(typeof recvMeta.count === 'number') || recvMeta.index >= recvMeta.count - 1;
+      if (isLast) recvTransferActive = false;
       showStatus('recv-status', 'ok', isLast ? 'Done. All files saved below.' : recvMeta.name + ' saved. Receiving the next file…');
       buildDownload('recv-list', recvChunks, recvMeta, false);
-      setTunnel('recv', 100);
+      recvChunks = [];
+      recvMeta = null;
+      recvSize = 0;
+      setTunnel('recv', 100, '');
     }
   });
 
-  conn.on('error', () => showStatus('recv-status', 'err', 'Could not reach the sender. Check the ID and try again.'));
+  activeConn.on('close', () => {
+    if (conn !== activeConn) return;
+    if (recvTransferActive) {
+      recvTransferActive = false;
+      recvChunks = [];
+      recvMeta = null;
+      recvSize = 0;
+      showStatus('recv-status', 'err', 'Connection closed before the transfer finished. Ask the sender to keep their tab open and retry.');
+    }
+  });
+
+  activeConn.on('error', () => {
+    if (conn !== activeConn) return;
+    recvTransferActive = false;
+    showStatus('recv-status', 'err', 'Could not reach the sender. Check the ID and try again.');
+  });
 }
 
 function buildDownload(listId, chunks, meta, isLocal) {
-  const blob = new Blob(chunks);
+  const blob = meta && meta.mime ? new Blob(chunks, { type: meta.mime }) : new Blob(chunks);
   const url  = URL.createObjectURL(blob);
+  activeObjectUrls.push(url);
   const list = document.getElementById(listId);
   const item = document.createElement('div');
   item.className = 'recv-item' + (isLocal ? ' local-recv' : '');
@@ -1645,6 +1891,15 @@ function buildDownload(listId, chunks, meta, isLocal) {
   list.appendChild(item);
 }
 
+function revokeAllObjectUrls() {
+  while (activeObjectUrls.length) {
+    const u = activeObjectUrls.pop();
+    try { URL.revokeObjectURL(u); } catch(e) {}
+  }
+}
+
+window.addEventListener('pagehide', revokeAllObjectUrls);
+
 // ============================================================
 // LOCAL SEND (BroadcastChannel, same device same origin)
 // ============================================================
@@ -1653,23 +1908,26 @@ function startLocalServer(files) {
   // It does not work across different physical devices.
   // Re-runs whenever the batch changes (file added or removed), so it
   // always reflects the current selection under a fresh channel ID.
+  localSendRunId++;
   localChannelId = 'coffeeshare-' + Math.random().toString(36).slice(2, 10);
-  setupBC(files);
+  setupBC(files.slice());
 }
 
 function setupBC(files) {
   if (localBC) { try { localBC.close(); } catch(e) {} }
-  localBC = new BroadcastChannel(localChannelId);
+  const bc = new BroadcastChannel(localChannelId);
+  localBC = bc;
 
-  localBC.onmessage = evt => {
+  bc.onmessage = evt => {
     const d = evt.data;
-    if (d.type !== 'request') return;
+    if (!d || d.type !== 'request') return;
+    const runId = ++localSendRunId;
     showStatus('local-send-status', 'local', 'Receiver connected. Sending…');
-    sendLocalFileAt(files, 0);
+    sendLocalFilesLoop(files, bc, runId);
   };
 
   // Build the receive link using the current page URL with the channel ID
-  const receiveLink = location.origin + location.pathname + '?local=' + localChannelId;
+  const receiveLink = location.origin + location.pathname + '?local=' + encodeURIComponent(localChannelId);
 
   document.getElementById('local-share-link').textContent = receiveLink;
   const step2 = document.getElementById('local-step2');
@@ -1677,53 +1935,73 @@ function setupBC(files) {
   showStatus('local-send-status', 'local-ok', 'Files ready. Open the receive tab to transfer.');
 }
 
-function sendLocalFileAt(files, idx) {
-  if (idx >= files.length) {
+async function sendLocalFilesLoop(files, bc, runId) {
+  const isCancelled = () => runId !== localSendRunId || localBC !== bc;
+  try {
+    for (let idx = 0; idx < files.length; idx++) {
+      if (isCancelled()) return;
+
+      const file = files[idx];
+      const total = file.size;
+      const label = files.length > 1 ? '(' + (idx + 1) + '/' + files.length + ') ' + file.name : file.name;
+
+      showTunnel('local-send', label);
+      setTunnel('local-send', total === 0 ? 100 : 0, '');
+      bc.postMessage({
+        type: 'meta',
+        name: file.name,
+        size: total,
+        mime: file.type || '',
+        index: idx,
+        count: files.length
+      });
+
+      const startedAt = performance.now();
+      let offset = 0;
+      let lastUiUpdate = 0;
+
+      while (offset < total) {
+        if (isCancelled()) return;
+
+        const sliceBuf = await file.slice(offset, offset + CHUNK).arrayBuffer();
+        if (isCancelled()) return;
+
+        bc.postMessage({ type: 'chunk', data: sliceBuf });
+        offset += sliceBuf.byteLength;
+
+        const now = performance.now();
+        if (now - lastUiUpdate > 80 || offset >= total) {
+          const elapsedSec = Math.max((now - startedAt) / 1000, 0.001);
+          setTunnel('local-send', calcPct(offset, total), fmtSpeed(offset / elapsedSec));
+          lastUiUpdate = now;
+        }
+        await yieldTick();
+      }
+
+      if (isCancelled()) return;
+      bc.postMessage({ type: 'done' });
+      setTunnel('local-send', 100, '');
+    }
+
+    if (isCancelled()) return;
     const n = files.length;
     showStatus('local-send-status', 'local-ok', n > 1 ? 'Sent. All ' + n + ' files are ready to download in the receive tab.' : 'Sent. The file is ready to download in the receive tab.');
-    setTunnel('local-send', 100);
-    return;
+  } catch (err) {
+    if (isCancelled()) return;
+    showStatus('local-send-status', 'err', 'Local transfer failed. Keep both tabs open and try again.');
   }
-
-  const file = files[idx];
-  const label = files.length > 1 ? '(' + (idx + 1) + '/' + files.length + ') ' + file.name : file.name;
-
-  const reader = new FileReader();
-  reader.onload = e => {
-    const buf = e.target.result;
-    const total = buf.byteLength;
-    let offset = 0;
-
-    showTunnel('local-send', label);
-    localBC.postMessage({ type: 'meta', name: file.name, size: total, index: idx, count: files.length });
-
-    function sc() {
-      if (offset >= total) {
-        localBC.postMessage({ type: 'done' });
-        setTunnel('local-send', 100);
-        sendLocalFileAt(files, idx + 1);
-        return;
-      }
-      const slice = buf.slice(offset, offset + CHUNK);
-      localBC.postMessage({ type: 'chunk', data: slice });
-      offset += CHUNK;
-      setTunnel('local-send', Math.min(100, Math.round(offset / total * 100)));
-      setTimeout(sc, 0);
-    }
-    sc();
-  };
-  reader.readAsArrayBuffer(file);
 }
 
 function openLocalReceiveTab() {
   // Open the receive link in a new tab. BroadcastChannel will connect them.
   if (!localChannelId) return;
-  const receiveLink = location.origin + location.pathname + '?local=' + localChannelId;
+  const receiveLink = location.origin + location.pathname + '?local=' + encodeURIComponent(localChannelId);
   window.open(receiveLink, '_blank');
   showStatus('local-send-status', 'local', 'Receive tab opened. Transfer will start automatically.');
 }
 
 function stopLocalServer() {
+  localSendRunId++;
   if (localBC) { try { localBC.close(); } catch(e) {} localBC = null; }
   localChannelId = null;
   const step2 = document.getElementById('local-step2');
@@ -1743,35 +2021,67 @@ function handleLocalParam(channelId) {
   const waitBox = document.getElementById('local-recv-waiting');
   if (waitBox) waitBox.style.display = 'none';
 
+  if (localRecvBC) { try { localRecvBC.close(); } catch(e) {} }
+  if (localRecvTimer) { clearTimeout(localRecvTimer); localRecvTimer = null; }
+
   const bc = new BroadcastChannel(channelId);
+  localRecvBC = bc;
   let rChunks = [], rMeta = null, rSize = 0;
+  let rStartedAt = 0, lastUiUpdate = 0;
+  let heardFromSender = false;
 
   showStatus('local-recv-status', 'local', 'Connecting to sender…');
 
   bc.onmessage = evt => {
     const d = evt.data;
+    if (!d) return;
+    heardFromSender = true;
+    if (localRecvTimer) { clearTimeout(localRecvTimer); localRecvTimer = null; }
+
     if (d.type === 'meta') {
       rMeta = d; rChunks = []; rSize = 0;
+      rStartedAt = performance.now();
+      lastUiUpdate = 0;
       const tag = (typeof d.count === 'number' && d.count > 1) ? '(' + (d.index + 1) + '/' + d.count + ') ' : '';
       showStatus('local-recv-status', 'local', 'Receiving ' + tag + d.name + '…');
       showTunnel('local-recv', tag + d.name);
+      setTunnel('local-recv', d.size === 0 ? 100 : 0, '');
     } else if (d.type === 'chunk') {
+      if (!rMeta) return;
       rChunks.push(d.data);
-      rSize += d.data.byteLength;
-      setTunnel('local-recv', Math.round(rSize / rMeta.size * 100));
+      rSize += chunkByteLength(d.data);
+      const now = performance.now();
+      if (now - lastUiUpdate > 80 || rSize >= rMeta.size) {
+        const elapsedSec = Math.max((now - rStartedAt) / 1000, 0.001);
+        setTunnel('local-recv', calcPct(rSize, rMeta.size), fmtSpeed(rSize / elapsedSec));
+        lastUiUpdate = now;
+      }
     } else if (d.type === 'done') {
+      if (!rMeta) return;
       const isLast = !(typeof rMeta.count === 'number') || rMeta.index >= rMeta.count - 1;
       showStatus('local-recv-status', 'local-ok', isLast ? 'Done. Tap Save file to download.' : rMeta.name + ' ready. Receiving the next file…');
       buildDownload('local-recv-list', rChunks, rMeta, true);
-      setTunnel('local-recv', 100);
-      if (isLast) bc.close();
+      rChunks = [];
+      rMeta = null;
+      rSize = 0;
+      setTunnel('local-recv', 100, '');
+      if (isLast) {
+        bc.close();
+        localRecvBC = null;
+      }
     }
   };
 
   // Tell the sender we are ready
   setTimeout(() => {
-    bc.postMessage({ type: 'request' });
+    if (localRecvBC === bc) bc.postMessage({ type: 'request' });
   }, 400);
+
+  localRecvTimer = setTimeout(() => {
+    if (!heardFromSender && localRecvBC === bc) {
+      showStatus('local-recv-status', 'err', 'Sender tab not found. Open this link in the same browser while the sender tab is still open.');
+    }
+  }, 6000);
 }
 
 function initLocalIP() {
@@ -1781,28 +2091,44 @@ function initLocalIP() {
 // ============================================================
 // TUNNEL BAR HELPERS
 // ============================================================
+const TUNNEL_IDS = {
+  'send':       { tunnel: 'send-tunnel',       fill: 'send-tunnel-fill',  label: 'send-tunnel-label',  name: 'send-tunnel-name',  pct: 'send-tunnel-pct' },
+  'recv':       { tunnel: 'recv-tunnel',       fill: 'recv-tunnel-fill',  label: 'recv-tunnel-label',  name: 'recv-tunnel-name',  pct: 'recv-tunnel-pct' },
+  'local-send': { tunnel: 'local-send-tunnel', fill: 'local-send-fill',   label: 'local-send-label',   name: 'local-send-name',   pct: 'local-send-pct' },
+  'local-recv': { tunnel: 'local-recv-tunnel', fill: 'local-recv-fill',   label: 'local-recv-label',   name: 'local-recv-name',   pct: 'local-recv-pct-text' }
+};
+
 function showTunnel(key, fileName) {
-  // key: 'send' | 'recv' | 'local-send' | 'local-recv'
-  const tunnelEl = document.getElementById(key + '-tunnel');
-  const labelEl  = document.getElementById(key + '-tunnel-label');
-  const nameEl   = document.getElementById(key + '-tunnel-name');
-  if (tunnelEl) { tunnelEl.classList.add('show'); }
-  if (labelEl)  { labelEl.classList.add('show'); }
-  if (nameEl)   { nameEl.textContent = fileName; }
+  const ids = TUNNEL_IDS[key];
+  if (!ids) return;
+  const tunnelEl = document.getElementById(ids.tunnel);
+  const labelEl  = document.getElementById(ids.label);
+  const nameEl   = document.getElementById(ids.name);
+  if (tunnelEl) tunnelEl.classList.add('show');
+  if (labelEl)  labelEl.classList.add('show');
+  if (nameEl)   nameEl.textContent = fileName;
 }
 
 function hideTunnel(key) {
-  const tunnelEl = document.getElementById(key + '-tunnel');
-  const labelEl  = document.getElementById(key + '-tunnel-label');
-  if (tunnelEl) { tunnelEl.classList.remove('show'); const f = tunnelEl.querySelector('.tunnel-fill'); if(f) f.style.width='0%'; }
-  if (labelEl)  { labelEl.classList.remove('show'); }
+  const ids = TUNNEL_IDS[key];
+  if (!ids) return;
+  const tunnelEl = document.getElementById(ids.tunnel);
+  const labelEl  = document.getElementById(ids.label);
+  const fillEl   = document.getElementById(ids.fill);
+  const pctEl    = document.getElementById(ids.pct);
+  if (tunnelEl) tunnelEl.classList.remove('show');
+  if (fillEl)   fillEl.style.width = '0%';
+  if (labelEl)  labelEl.classList.remove('show');
+  if (pctEl)    pctEl.textContent = '';
 }
 
-function setTunnel(key, pct) {
-  const fillEl = document.getElementById(key + '-tunnel-fill') || document.getElementById(key + '-fill');
-  const pctEl  = document.getElementById(key + '-tunnel-pct') || document.getElementById(key + '-pct-text');
+function setTunnel(key, pct, speedText) {
+  const ids = TUNNEL_IDS[key];
+  if (!ids) return;
+  const fillEl = document.getElementById(ids.fill);
+  const pctEl  = document.getElementById(ids.pct);
   if (fillEl) fillEl.style.width = pct + '%';
-  if (pctEl)  pctEl.textContent  = pct + '%';
+  if (pctEl)  pctEl.textContent  = speedText ? pct + '% · ' + speedText : pct + '%';
 }
 
 // ============================================================
@@ -1816,7 +2142,7 @@ function showStatus(rowId, dotState, text) {
 }
 
 // ============================================================
-// URL PARAMS
+// URL PARAMS + KEYBOARD SHORTCUTS
 // ============================================================
 function checkUrlParams() {
   const p = new URLSearchParams(location.search);
@@ -1831,6 +2157,21 @@ function checkUrlParams() {
 
   if (local) {
     handleLocalParam(local);
+  }
+}
+
+function bindEnterShortcuts() {
+  const customInput = document.getElementById('custom-id-input');
+  if (customInput) {
+    customInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter') applyCustomId();
+    });
+  }
+  const recvInput = document.getElementById('recv-id');
+  if (recvInput) {
+    recvInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && recvInput.value.trim()) connectToPeer();
+    });
   }
 }
 
@@ -1880,12 +2221,13 @@ function fileTypeIcon(name) {
 const ICON_X = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="M6 6l12 12"/></svg>';
 
 function escHtml(s) {
-  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
 
 // ============================================================
 // BOOT
 // ============================================================
+bindEnterShortcuts();
 initPeer();
 initLocalIP();
 checkUrlParams();
