@@ -1,0 +1,1895 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CoffeeShare — send files, on the house</title>
+<meta name="description" content="Send any file straight from your device to theirs. No sign up, no storage, no cloud middleman holding your stuff hostage. Just a link or a QR code and it's gone when the tab closes.">
+<meta name="keywords" content="coffeeshare, send files, file transfer, peer to peer, p2p file share, no upload, local wifi transfer, private file sharing, airdrop alternative">
+<meta name="author" content="CoffeeShare">
+<meta name="theme-color" content="#fafafa">
+<link rel="canonical" href="https://coffeeshare.pages.dev/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23171717' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M17 8h1a4 4 0 1 1 0 8h-1'/%3E%3Cpath d='M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z'/%3E%3Cline x1='6' y1='1' x2='6' y2='4'/%3E%3Cline x1='10' y1='1' x2='10' y2='4'/%3E%3Cline x1='14' y1='1' x2='14' y2='4'/%3E%3C/svg%3E">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="CoffeeShare">
+<meta property="og:title" content="CoffeeShare — send files, on the house">
+<meta property="og:description" content="Device to device file transfer. No sign up, nothing stored, gone the moment the tab closes.">
+<meta property="og:url" content="https://coffeeshare.pages.dev/">
+
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="CoffeeShare — send files, on the house">
+<meta name="twitter:description" content="Device to device file transfer. No sign up, nothing stored, gone the moment the tab closes.">
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.2/peerjs.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   DESIGN TOKENS — Vercel Geist system
+   Ink        #171717  headings, body-strong, primary CTA fill, borders(dark)
+   Canvas     #fafafa  page background
+   Elevated   #ffffff  card / input / QR-frame surface
+   Hairline   #ebebeb  the 1px border that structures everything
+   Body       #4d4d4d  standard copy
+   Mute       #8f8f8f  captions, secondary metadata
+   Link       #0070f3  Internet-mode accent + focus ring
+   Violet     #7928ca  Local WiFi-mode accent
+   Error      #ee0000  destructive / failed states
+   Warning    #f5a623  caution states
+============================================================ */
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --ink:            #171717;
+  --canvas:         #fafafa;
+  --canvas-elevated: #ffffff;
+  --hairline:       #ebebeb;
+  --hairline-soft:  #f2f2f2;
+  --body-c:         #4d4d4d;
+  --mute:           #8f8f8f;
+  --faint:          #a1a1a1;
+  --on-primary:     #ffffff;
+
+  --link:           #0070f3;
+  --link-deep:      #0761d1;
+  --link-soft:      #d3e5ff;
+
+  --violet:         #7928ca;
+  --violet-deep:    #5e1fa0;
+  --violet-soft:    #ecdffb;
+
+  --error:          #ee0000;
+  --error-deep:     #c50000;
+  --warning:        #f5a623;
+  --warning-soft:   #ffefcf;
+
+  --grad-mesh: linear-gradient(120deg, #007cf0 0%, #7928ca 45%, #ff0080 75%, #f9cb28 100%);
+
+  --radius-sm:  6px;
+  --radius-md:  12px;
+  --radius-lg:  16px;
+  --radius-pill: 100px;
+
+  --display: 'Geist', Inter, Arial, sans-serif;
+  --body:    'Geist', Inter, Arial, sans-serif;
+  --mono:    'Geist Mono', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* REDUCED MOTION */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+html { font-size: 16px; color-scheme: light; }
+
+body {
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: var(--body);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* FOCUS STATES — visible for keyboard navigation */
+:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+button, a, input, .toggle {
+  touch-action: manipulation;
+}
+
+/* ============================================================
+   HEADER
+============================================================ */
+header {
+  width: 100%;
+  padding: 0 24px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--hairline);
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: var(--canvas);
+}
+
+.wordmark {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  user-select: none;
+  line-height: 1;
+}
+
+.wordmark-text {
+  font-family: var(--display);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.3px;
+  color: var(--ink);
+}
+
+/* ICONS — inline SVG replacing all emoji, sized to the surrounding text */
+.icon {
+  width: 1em;
+  height: 1em;
+  display: inline-block;
+  vertical-align: -0.15em;
+  flex-shrink: 0;
+}
+
+.header-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* SUPPORT BUTTON — the one marketing-style pill CTA on the page */
+.btn-support {
+  background: var(--ink);
+  border: none;
+  color: var(--on-primary);
+  font-family: var(--body);
+  font-size: 13px;
+  font-weight: 500;
+  padding: 7px 14px;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: filter 0.15s, transform 0.15s;
+  white-space: nowrap;
+}
+
+.btn-support:hover { filter: brightness(1.2); transform: translateY(-1px); }
+
+/* ============================================================
+   MAIN LAYOUT
+============================================================ */
+main {
+  width: 100%;
+  max-width: 480px;
+  padding: 32px 20px 72px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* ============================================================
+   HERO
+   The mesh gradient is the only decorative flourish on the page.
+============================================================ */
+.hero {
+  padding-top: 8px;
+  position: relative;
+}
+
+.hero-glow {
+  position: absolute;
+  top: -40px;
+  left: -20px;
+  width: 220px;
+  height: 140px;
+  background: var(--grad-mesh);
+  opacity: 0.16;
+  filter: blur(36px);
+  z-index: -1;
+  pointer-events: none;
+}
+
+.hero-headline {
+  font-family: var(--display);
+  font-size: clamp(24px, 6vw, 32px);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.9px;
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+.hero-headline .accent {
+  background: var(--grad-mesh);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.hero-sub {
+  margin-top: 8px;
+  font-size: 14px;
+  color: var(--body-c);
+  line-height: 1.6;
+  max-width: 360px;
+}
+
+/* ============================================================
+   SITE FOOTER
+============================================================ */
+.site-footer {
+  width: 100%;
+  max-width: 480px;
+  padding: 20px 20px 40px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  border-top: 1px solid var(--hairline);
+  margin-top: -24px;
+}
+
+.site-footer-nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 18px;
+}
+
+.site-footer-nav a {
+  font-size: 12px;
+  color: var(--body-c);
+  text-decoration: none;
+  transition: color 0.15s;
+}
+
+.site-footer-nav a:hover { color: var(--link); }
+
+.site-footer-copy {
+  font-size: 11px;
+  color: var(--mute);
+}
+
+.site-footer-copy a { color: var(--mute); }
+.site-footer-copy a:hover { color: var(--link); }
+
+/* ============================================================
+   MODE PICKER
+============================================================ */
+.mode-picker {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.mode-btn {
+  padding: 14px 12px;
+  border: 1.5px solid var(--hairline);
+  border-radius: var(--radius-md);
+  background: var(--canvas-elevated);
+  color: var(--mute);
+  font-family: var(--body);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mode-btn:hover { border-color: var(--faint); color: var(--ink); }
+
+.mode-btn.active-inet {
+  border-color: var(--link);
+  color: var(--link-deep);
+  background: var(--link-soft);
+}
+
+.mode-btn.active-local {
+  border-color: var(--violet);
+  color: var(--violet-deep);
+  background: var(--violet-soft);
+}
+
+.mode-btn-label {
+  font-size: 13px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mode-btn-sub {
+  font-size: 11px;
+  font-family: var(--body);
+  color: var(--mute);
+  font-weight: 400;
+}
+
+/* ============================================================
+   DIRECTION TABS (Send / Receive)
+============================================================ */
+.dir-tabs {
+  display: flex;
+  gap: 4px;
+  background: var(--hairline-soft);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  padding: 4px;
+}
+
+.dir-tab {
+  flex: 1;
+  padding: 9px 12px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--body-c);
+  font-family: var(--body);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.dir-tab.active {
+  background: var(--ink);
+  color: var(--on-primary);
+}
+
+.dir-tab.active-local { background: var(--ink); color: var(--on-primary); }
+
+/* ============================================================
+   CARD
+============================================================ */
+.card {
+  background: var(--canvas-elevated);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  overflow: hidden; /* so tunnel bar bleeds edge to edge */
+}
+
+.card-body {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* ============================================================
+   SIGNATURE ELEMENT: TUNNEL BAR
+   Full-width progress band that breaks the card boundary.
+============================================================ */
+.tunnel {
+  display: none;
+  height: 3px;
+  background: var(--hairline);
+  width: 100%;
+  position: relative;
+  overflow: hidden;
+}
+
+.tunnel.show { display: block; }
+
+.tunnel-fill {
+  position: absolute;
+  inset: 0;
+  width: 0%;
+  background: var(--link);
+  transition: width 0.3s linear;
+}
+
+.tunnel-fill.local { background: var(--violet); }
+
+.tunnel-label {
+  padding: 6px 20px 14px;
+  font-size: 12px;
+  font-family: var(--mono);
+  color: var(--mute);
+  display: none;
+  justify-content: space-between;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.tunnel-label.show { display: flex; }
+
+/* ============================================================
+   ID CONFIG SECTION
+============================================================ */
+.config-section {
+  background: var(--hairline-soft);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.config-label {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--mute);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.toggle-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--body-c);
+}
+
+.toggle {
+  position: relative;
+  width: 36px;
+  height: 20px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.toggle input { opacity: 0; width: 0; height: 0; position: absolute; }
+
+.toggle-track {
+  position: absolute;
+  inset: 0;
+  background: var(--hairline);
+  border: 1px solid var(--faint);
+  border-radius: 999px;
+  transition: background 0.15s;
+}
+
+.toggle-thumb {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  background: var(--mute);
+  border-radius: 50%;
+  top: 2px;
+  left: 2px;
+  transition: transform 0.15s, background 0.15s;
+}
+
+.toggle input:checked ~ .toggle-track { background: var(--ink); border-color: var(--ink); }
+.toggle input:checked ~ .toggle-thumb { transform: translateX(16px); background: #fff; }
+.toggle input:focus-visible ~ .toggle-track { outline: 2px solid var(--link); outline-offset: 2px; }
+
+.custom-id-row { display: none; gap: 8px; }
+.custom-id-row.show { display: flex; }
+
+.secure-pill {
+  display: none;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--link-deep);
+  background: var(--link-soft);
+  border: 1px solid var(--link);
+  padding: 2px 8px;
+  border-radius: 999px;
+  margin-left: auto;
+}
+
+.secure-pill.show { display: inline-flex; }
+
+/* ============================================================
+   INPUTS
+============================================================ */
+input[type="text"], input[type="number"] {
+  width: 100%;
+  background: var(--canvas-elevated);
+  border: 1.5px solid var(--hairline);
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 14px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+input[type="text"]:focus, input[type="number"]:focus {
+  border-color: var(--link);
+}
+
+input[type="text"].local-input:focus { border-color: var(--violet); }
+
+input::placeholder { color: var(--faint); }
+
+/* ============================================================
+   DROP ZONE
+============================================================ */
+.dropzone {
+  border: 1.5px dashed var(--hairline);
+  border-radius: var(--radius-sm);
+  padding: 40px 20px;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+  position: relative;
+  background: transparent;
+}
+
+.dropzone:hover, .dropzone.drag {
+  border-color: var(--link);
+  background: var(--link-soft);
+}
+
+.dropzone.local-dz:hover, .dropzone.local-dz.drag {
+  border-color: var(--violet);
+  background: var(--violet-soft);
+}
+
+.dropzone input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: none;
+  font-size: 0;
+}
+
+.dz-icon { font-size: 32px; line-height: 1; color: var(--faint); }
+
+.dz-text {
+  margin-top: 10px;
+  font-size: 14px;
+  color: var(--body-c);
+  line-height: 1.5;
+}
+
+.dz-text strong { color: var(--ink); font-weight: 600; }
+
+/* ============================================================
+   FILE PILL (selected file)
+============================================================ */
+.file-pill-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.file-pill {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--hairline-soft);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+}
+
+.file-pill-icon { font-size: 22px; flex-shrink: 0; }
+
+.file-pill-info { flex: 1; min-width: 0; }
+
+.file-pill-name {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.file-pill-size {
+  font-size: 12px;
+  color: var(--mute);
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.file-remove {
+  background: none;
+  border: none;
+  color: var(--mute);
+  cursor: pointer;
+  font-size: 16px;
+  padding: 4px 6px;
+  border-radius: var(--radius-sm);
+  transition: color 0.15s;
+  flex-shrink: 0;
+  line-height: 1;
+}
+
+.file-remove:hover { color: var(--error); }
+
+/* ADD MORE FILES */
+.btn-addmore {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1.5px dashed var(--hairline);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--mute);
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s;
+  position: relative;
+}
+
+.btn-addmore:hover { border-color: var(--link); color: var(--ink); }
+
+.btn-addmore input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: none;
+  font-size: 0;
+}
+
+/* ============================================================
+   STATUS ROW
+============================================================ */
+.status-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--body-c);
+  padding: 10px 12px;
+  background: var(--hairline-soft);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  min-height: 40px;
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--faint);
+  transition: background 0.2s;
+}
+
+.status-dot.idle    { background: var(--faint); }
+.status-dot.waiting { background: var(--mute); }
+.status-dot.live    { background: var(--link); animation: blink 1.2s ease-in-out infinite; }
+.status-dot.ok      { background: var(--link); }
+.status-dot.err     { background: var(--error); }
+.status-dot.local   { background: var(--violet); animation: blink 1.2s ease-in-out infinite; }
+.status-dot.local-ok{ background: var(--violet); }
+
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.2; }
+}
+
+.status-text { flex: 1; }
+
+/* ============================================================
+   SHARE BLOCK (link + QR)
+============================================================ */
+.share-block { display: none; flex-direction: column; gap: 14px; }
+.share-block.show { display: flex; }
+
+.link-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--hairline-soft);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  padding: 9px 12px;
+}
+
+.link-text {
+  flex: 1;
+  font-size: 12px;
+  font-family: var(--mono);
+  color: var(--link-deep);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.link-text.local { color: var(--violet-deep); }
+
+.btn-copy {
+  background: var(--ink);
+  border: none;
+  color: var(--on-primary);
+  font-family: var(--body);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 5px 11px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: filter 0.15s;
+  flex-shrink: 0;
+}
+
+.btn-copy:hover { filter: brightness(1.3); }
+.btn-copy.local-copy { background: var(--ink); color: var(--on-primary); }
+.btn-copy.local-copy:hover { filter: brightness(1.3); }
+
+.qr-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.qr-caption {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--mute);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.qr-frame {
+  background: #fff;
+  border: 1px solid var(--hairline);
+  padding: 14px;
+  border-radius: var(--radius-sm);
+}
+
+/* ============================================================
+   BUTTONS
+============================================================ */
+.btn {
+  width: 100%;
+  padding: 12px;
+  border: none;
+  border-radius: var(--radius-sm);
+  font-family: var(--body);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: filter 0.15s, opacity 0.15s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.btn-mint  { background: var(--ink);  color: var(--on-primary); }
+.btn-mint:hover  { filter: brightness(1.3); }
+.btn-local { background: var(--ink); color: var(--on-primary); }
+.btn-local:hover { filter: brightness(1.3); }
+
+.btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+/* ============================================================
+   RECEIVED FILE ITEM
+============================================================ */
+.recv-list { display: flex; flex-direction: column; gap: 8px; }
+
+.recv-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--link-soft);
+  border: 1px solid var(--link);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+}
+
+.recv-item.local-recv {
+  background: var(--violet-soft);
+  border-color: var(--violet);
+}
+
+.recv-icon { font-size: 22px; flex-shrink: 0; }
+.recv-meta { flex: 1; min-width: 0; }
+.recv-name { font-size: 14px; font-weight: 500; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.recv-size { font-size: 12px; color: var(--body-c); margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+.btn-download {
+  background: var(--ink);
+  color: var(--on-primary);
+  border: none;
+  font-family: var(--body);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 7px 12px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+  display: inline-flex;
+}
+
+.btn-download.local { background: var(--ink); }
+
+/* ============================================================
+   LOCAL INFO BOX
+============================================================ */
+.info-box {
+  background: var(--hairline-soft);
+  border: 1px solid var(--hairline);
+  border-left: 3px solid var(--violet);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  font-size: 13px;
+  color: var(--body-c);
+  line-height: 1.6;
+}
+
+.info-box strong { color: var(--ink); font-weight: 500; }
+
+.local-ip-display {
+  margin-top: 8px;
+  font-size: 13px;
+  font-family: var(--mono);
+  color: var(--violet-deep);
+  background: var(--violet-soft);
+  border: 1px solid var(--violet);
+  border-radius: var(--radius-sm);
+  padding: 7px 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ============================================================
+   SECTION LABEL
+============================================================ */
+.section-label {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--mute);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+/* ============================================================
+   PANEL VISIBILITY
+============================================================ */
+.panel { display: none; flex-direction: column; gap: 16px; }
+.panel.show { display: flex; }
+
+.sub-panel { display: none; flex-direction: column; gap: 14px; }
+.sub-panel.show { display: flex; }
+
+/* ============================================================
+   FOOTER NOTE
+============================================================ */
+.footer-note {
+  font-size: 12px;
+  color: var(--mute);
+  text-align: center;
+  line-height: 1.6;
+  padding-top: 4px;
+}
+
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11px;
+  color: var(--mute);
+}
+
+.divider::before, .divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--hairline);
+}
+
+/* LOCAL HOW-IT-WORKS BOX */
+.local-how {
+  background: var(--violet-soft);
+  border: 1px solid var(--violet);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.local-how-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--violet-deep);
+}
+
+.local-steps-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0;
+}
+
+.local-steps-list li {
+  font-size: 13px;
+  color: var(--ink);
+  line-height: 1.5;
+  padding-left: 4px;
+}
+
+.local-steps-list li strong {
+  color: var(--violet-deep);
+}
+
+.local-note {
+  font-size: 11px;
+  color: var(--body-c);
+  line-height: 1.6;
+  padding-top: 4px;
+  border-top: 1px solid var(--violet);
+}
+
+.local-divider-text {
+  font-size: 11px;
+  color: var(--mute);
+  text-align: center;
+}
+
+.local-recv-waiting-box {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px 8px;
+}
+
+/* ============================================================
+   MOBILE
+============================================================ */
+@media (max-width: 480px) {
+  header { padding: 0 16px; }
+  main { padding: 24px 14px 60px; }
+  .hero-headline { font-size: 24px; }
+}
+
+/* ============================================================
+   TABLET
+============================================================ */
+@media (min-width: 768px) {
+  header { padding: 0 40px; height: 64px; }
+  main { max-width: 560px; padding: 48px 24px 64px; gap: 28px; }
+  .hero-headline { font-size: 32px; }
+  .hero-sub { max-width: 420px; font-size: 15px; }
+  .site-footer { max-width: 560px; padding: 28px 24px 48px; }
+}
+
+/* ============================================================
+   DESKTOP
+============================================================ */
+@media (min-width: 1024px) {
+  header { padding: 0 64px; height: 72px; }
+  main {
+    max-width: 620px;
+    padding: 40px 32px 56px;
+    margin-top: 32px;
+    background: var(--canvas-elevated);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-lg);
+    box-shadow: 0px 2px 2px rgba(0,0,0,0.04), 0px 8px 16px -4px rgba(0,0,0,0.06);
+  }
+  .site-footer { max-width: 620px; margin-top: 8px; }
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <span class="wordmark" aria-label="CoffeeShare">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#171717" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M17 8h1a4 4 0 1 1 0 8h-1"/>
+      <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/>
+      <path d="M6 1c0 1-1.2 1-1.2 2S6 4 6 5" stroke="#0070f3"/>
+      <path d="M10 1c0 1-1.2 1-1.2 2S10 4 10 5" stroke="#0070f3"/>
+    </svg>
+    <span class="wordmark-text">CoffeeShare</span>
+  </span>
+  <div class="header-right">
+    <a class="btn-support" href="https://buymeacoffee.com/vike8h" target="_blank" rel="noopener" aria-label="Support CoffeeShare development on Buy Me a Coffee"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg> Support</a>
+  </div>
+</header>
+
+<main>
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="hero-glow" aria-hidden="true"></div>
+    <h1 class="hero-headline">Send Files.<br><span class="accent">On the House.</span></h1>
+    <p class="hero-sub">Pick a file. Share the link or QR. The receiver downloads directly from your device. Nothing is stored, nothing is billed.</p>
+  </div>
+
+  <!-- MODE PICKER -->
+  <div>
+    <p class="section-label" style="margin-bottom:10px;">How Are You Connected?</p>
+    <div class="mode-picker" role="radiogroup" aria-label="Transfer mode">
+      <button class="mode-btn active-inet" id="mode-inet" onclick="switchMode('inet')" role="radio" aria-checked="true">
+        <span class="mode-btn-label"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/><path d="M2 12h20"/></svg> Internet</span>
+        <span class="mode-btn-sub">Works anywhere, any network</span>
+      </button>
+      <button class="mode-btn" id="mode-local" onclick="switchMode('local')" role="radio" aria-checked="false">
+        <span class="mode-btn-label"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.55a11 11 0 0 1 14 0"/><path d="M8.5 16.5a6 6 0 0 1 7 0"/><path d="M2 8.82a16 16 0 0 1 20 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg> Local WiFi</span>
+        <span class="mode-btn-sub">Same network, no internet needed</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- DIRECTION TABS -->
+  <div class="dir-tabs" role="tablist" aria-label="Send or receive">
+    <button class="dir-tab active" id="tab-send" role="tab" aria-selected="true" aria-controls="panel-send" onclick="switchDir('send')"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg> Send</button>
+    <button class="dir-tab" id="tab-recv" role="tab" aria-selected="false" aria-controls="panel-recv" onclick="switchDir('recv')"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Receive</button>
+  </div>
+
+  <!-- ===================== SEND PANEL ===================== -->
+  <div class="panel show" id="panel-send" role="tabpanel" aria-labelledby="tab-send">
+
+    <!-- Internet Send -->
+    <div class="sub-panel show" id="sub-inet-send">
+      <div class="card">
+        <div class="card-body">
+
+          <!-- ID settings -->
+          <div class="config-section">
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <span class="config-label">Sender ID</span>
+              <span class="secure-pill" id="secure-pill"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> Randomised</span>
+            </div>
+            <label class="toggle-row">
+              <span class="toggle" aria-label="Use a custom sender ID">
+                <input type="checkbox" id="custom-id-toggle" onchange="onToggleCustomId()">
+                <span class="toggle-track"></span>
+                <span class="toggle-thumb"></span>
+              </span>
+              Custom ID
+            </label>
+            <div class="custom-id-row" id="custom-id-row">
+              <input type="text" id="custom-id-input" placeholder="your-id…" maxlength="32" autocomplete="off" autocapitalize="off" spellcheck="false" oninput="sanitiseId(this)" aria-label="Custom sender ID">
+              <button class="btn btn-mint" style="width:auto;padding:10px 14px;" onclick="applyCustomId()">Save ID</button>
+            </div>
+            <label class="toggle-row">
+              <span class="toggle" aria-label="Add random suffix for security">
+                <input type="checkbox" id="secure-toggle" onchange="onToggleSecure()">
+                <span class="toggle-track"></span>
+                <span class="toggle-thumb"></span>
+              </span>
+              Add random suffix (harder to guess)
+            </label>
+          </div>
+
+          <!-- Drop zone -->
+          <div class="dropzone" id="dropzone" ondragover="onDrag(event,'dropzone',true)" ondragleave="onDrag(event,'dropzone',false)" ondrop="onDrop(event,'inet')">
+            <input type="file" id="file-input" multiple onchange="onFileSelect(this.files,'inet')" aria-label="Choose files to send">
+            <div class="dz-icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h5l2 3h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"/></svg></div>
+            <div class="dz-text"><strong>Choose files</strong> or drag them here</div>
+          </div>
+
+          <!-- File list (supports multiple files) -->
+          <div class="file-pill-list" id="file-pill-list"></div>
+
+          <!-- Add more files once a batch is already selected -->
+          <label class="btn-addmore" id="add-more-row" style="display:none;">
+            + Add More Files
+            <input type="file" id="file-input-more" multiple onchange="onFileSelect(this.files,'inet')" aria-label="Add more files to send">
+          </label>
+
+          <!-- Status -->
+          <div class="status-row" id="send-status" role="status" aria-live="polite">
+            <span class="status-dot waiting" id="send-dot"></span>
+            <span class="status-text" id="send-status-text">Getting your sender ID ready…</span>
+          </div>
+
+          <!-- Share block -->
+          <div class="share-block" id="share-block">
+            <div class="link-row">
+              <span class="link-text" id="share-link"></span>
+              <button class="btn-copy" id="copy-inet-btn" onclick="copyText('share-link','copy-inet-btn')">Copy Link</button>
+            </div>
+            <div class="qr-wrap">
+              <span class="qr-caption">Scan to Receive</span>
+              <div class="qr-frame" id="qr-canvas"></div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- TUNNEL BAR (signature element) -->
+        <div class="tunnel" id="send-tunnel" aria-hidden="true">
+          <div class="tunnel-fill" id="send-tunnel-fill"></div>
+        </div>
+        <div class="tunnel-label" id="send-tunnel-label">
+          <span id="send-tunnel-name"></span>
+          <span id="send-tunnel-pct"></span>
+        </div>
+
+      </div>
+
+      <p class="footer-note">Keep this tab open while the receiver downloads. Close the tab and the file is gone.</p>
+    </div>
+
+    <!-- Local Send -->
+    <div class="sub-panel" id="sub-local-send">
+
+      <!-- HOW IT WORKS callout -->
+      <div class="local-how">
+        <div class="local-how-title"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.55a11 11 0 0 1 14 0"/><path d="M8.5 16.5a6 6 0 0 1 7 0"/><path d="M2 8.82a16 16 0 0 1 20 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg> How Local Send Works</div>
+        <ol class="local-steps-list">
+          <li><strong>Step 1.</strong> Choose your files below.</li>
+          <li><strong>Step 2.</strong> Tap “Open Receive Tab” to open the receiver page in a new tab on this same device, or share the link to another browser tab manually.</li>
+          <li><strong>Step 3.</strong> The files transfer instantly, no internet needed.</li>
+        </ol>
+        <div class="local-note">Works between tabs on the same device and browser. For different devices on the same WiFi, use the Internet mode with both devices on the same network.</div>
+      </div>
+
+      <div class="card">
+        <div class="card-body">
+
+          <!-- Drop zone -->
+          <div class="dropzone local-dz" id="local-dropzone" ondragover="onDrag(event,'local-dropzone',true)" ondragleave="onDrag(event,'local-dropzone',false)" ondrop="onDrop(event,'local')">
+            <input type="file" id="local-file-input" multiple onchange="onFileSelect(this.files,'local')" aria-label="Choose files to send locally">
+            <div class="dz-icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="M3.3 7 12 12l8.7-5"/><path d="M12 22V12"/></svg></div>
+            <div class="dz-text"><strong>Step 1. Choose files</strong> or drag them here</div>
+          </div>
+
+          <!-- File list (supports multiple files) -->
+          <div class="file-pill-list" id="local-file-pill-list"></div>
+
+          <!-- Add more files once a batch is already selected -->
+          <label class="btn-addmore" id="local-add-more-row" style="display:none;">
+            + Add More Files
+            <input type="file" id="local-file-input-more" multiple onchange="onFileSelect(this.files,'local')" aria-label="Add more files to send locally">
+          </label>
+
+          <!-- Status -->
+          <div class="status-row" id="local-send-status" role="status" aria-live="polite">
+            <span class="status-dot idle" id="local-send-dot"></span>
+            <span class="status-text" id="local-send-status-text">Choose files to continue.</span>
+          </div>
+
+          <!-- Step 2: open receive tab button -->
+          <div id="local-step2" style="display:none; flex-direction:column; gap:10px;">
+            <button class="btn btn-local" onclick="openLocalReceiveTab()" style="gap:8px;">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Step 2. Open Receive Tab
+            </button>
+            <div class="local-divider-text">or share this link to another tab manually</div>
+            <div class="link-row">
+              <span class="link-text local" id="local-share-link"></span>
+              <button class="btn-copy local-copy" id="copy-local-btn" onclick="copyText('local-share-link','copy-local-btn')">Copy Link</button>
+            </div>
+          </div>
+
+        </div>
+
+        <div class="tunnel" id="local-send-tunnel" aria-hidden="true">
+          <div class="tunnel-fill local" id="local-send-fill"></div>
+        </div>
+        <div class="tunnel-label" id="local-send-label">
+          <span id="local-send-name"></span>
+          <span id="local-send-pct"></span>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ===================== RECEIVE PANEL ===================== -->
+  <div class="panel" id="panel-recv" role="tabpanel" aria-labelledby="tab-recv">
+
+    <!-- Internet Receive -->
+    <div class="sub-panel show" id="sub-inet-recv">
+      <div class="card">
+        <div class="card-body">
+          <p class="section-label">Enter the Sender’s ID</p>
+          <div style="display:flex;gap:8px;">
+            <input type="text" id="recv-id" placeholder="e.g. calm-tiger-42" autocomplete="off" autocapitalize="off" spellcheck="false" oninput="onRecvIdInput()" aria-label="Sender ID">
+            <button class="btn btn-mint" id="connect-btn" style="width:auto;padding:10px 16px;" onclick="connectToPeer()" disabled>Connect</button>
+          </div>
+
+          <div class="status-row" id="recv-status" role="status" aria-live="polite">
+            <span class="status-dot idle" id="recv-dot"></span>
+            <span class="status-text" id="recv-status-text">Enter the ID above to connect.</span>
+          </div>
+
+          <div class="recv-list" id="recv-list"></div>
+        </div>
+
+        <div class="tunnel" id="recv-tunnel" aria-hidden="true">
+          <div class="tunnel-fill" id="recv-tunnel-fill"></div>
+        </div>
+        <div class="tunnel-label" id="recv-tunnel-label">
+          <span id="recv-tunnel-name"></span>
+          <span id="recv-tunnel-pct"></span>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Local Receive -->
+    <div class="sub-panel" id="sub-local-recv">
+      <div class="card">
+        <div class="card-body">
+
+          <div class="status-row" id="local-recv-status" role="status" aria-live="polite">
+            <span class="status-dot idle" id="local-recv-dot"></span>
+            <span class="status-text" id="local-recv-status-text">Waiting for sender to connect…</span>
+          </div>
+
+          <div class="recv-list" id="local-recv-list"></div>
+
+          <div id="local-recv-waiting" class="local-recv-waiting-box">
+            <div style="text-align:center;color:var(--violet);" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="width:28px;height:28px;"><path d="M5 12.55a11 11 0 0 1 14 0"/><path d="M8.5 16.5a6 6 0 0 1 7 0"/><path d="M2 8.82a16 16 0 0 1 20 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg></div>
+            <div style="font-size:13px;color:var(--body-c);text-align:center;line-height:1.7;">
+              This tab is ready to receive.<br>
+              Go back to the <strong style="color:var(--violet-deep)">Send tab</strong> and tap<br>
+              <strong style="color:var(--violet-deep)">“Open Receive Tab”</strong> or paste the link here.
+            </div>
+          </div>
+
+        </div>
+
+        <div class="tunnel" id="local-recv-tunnel" aria-hidden="true">
+          <div class="tunnel-fill local" id="local-recv-fill"></div>
+        </div>
+        <div class="tunnel-label" id="local-recv-label">
+          <span id="local-recv-name"></span>
+          <span id="local-recv-pct-text"></span>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <nav class="site-footer-nav" aria-label="Site links">
+    <a href="about.html">About</a>
+    <a href="faq.html">FAQ</a>
+    <a href="support.html">Support</a>
+    <a href="contact.html">Contact</a>
+    <a href="privacy.html">Privacy</a>
+    <a href="terms.html">Terms</a>
+  </nav>
+  <p class="site-footer-copy">CoffeeShare · built by <a href="https://t.me/vike8h" target="_blank" rel="noopener">Vikesh</a></p>
+</footer>
+
+<script>
+'use strict';
+
+// ============================================================
+// STATE
+// ============================================================
+let peer, conn;
+let myPeerId = null;
+let selectedFiles = [];
+let localSelectedFiles = [];
+let customIdVal = '';
+let useCustomId = false;
+let useSecure   = false;
+let currentMode = 'inet'; // 'inet' | 'local'
+let currentDir  = 'send'; // 'send' | 'recv'
+
+let recvChunks = [], recvMeta = null, recvSize = 0;
+
+let localBC = null;
+let localChannelId = null;
+
+const CHUNK = 64 * 1024;
+
+// ============================================================
+// MODE + DIRECTION SWITCHING
+// ============================================================
+function switchMode(mode) {
+  currentMode = mode;
+  const isInet = mode === 'inet';
+
+  document.getElementById('mode-inet').className  = 'mode-btn ' + (isInet  ? 'active-inet'  : '');
+  document.getElementById('mode-local').className = 'mode-btn ' + (!isInet ? 'active-local' : '');
+  document.getElementById('mode-inet').setAttribute('aria-checked', isInet ? 'true' : 'false');
+  document.getElementById('mode-local').setAttribute('aria-checked', !isInet ? 'true' : 'false');
+
+  updateSubPanels();
+}
+
+function switchDir(dir) {
+  currentDir = dir;
+  const isSend = dir === 'send';
+
+  document.getElementById('tab-send').className = 'dir-tab ' + (isSend  ? 'active' : '');
+  document.getElementById('tab-recv').className = 'dir-tab ' + (!isSend ? 'active' : '');
+  document.getElementById('tab-send').setAttribute('aria-selected', isSend ? 'true' : 'false');
+  document.getElementById('tab-recv').setAttribute('aria-selected', !isSend ? 'true' : 'false');
+
+  setShow('panel-send', isSend);
+  setShow('panel-recv', !isSend);
+  updateSubPanels();
+}
+
+function updateSubPanels() {
+  const isInet = currentMode === 'inet';
+  setShow('sub-inet-send',  isInet);
+  setShow('sub-local-send', !isInet);
+  setShow('sub-inet-recv',  isInet);
+  setShow('sub-local-recv', !isInet);
+}
+
+function setShow(id, show) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.classList.toggle('show', show);
+}
+
+// ============================================================
+// CUSTOM ID
+// ============================================================
+function sanitiseId(input) {
+  input.value = input.value.toLowerCase().replace(/[^a-z0-9\-]/g, '');
+}
+
+function onToggleCustomId() {
+  useCustomId = document.getElementById('custom-id-toggle').checked;
+  setShow('custom-id-row', useCustomId);
+  if (!useCustomId) { customIdVal = ''; restartPeer(); }
+}
+
+function onToggleSecure() {
+  useSecure = document.getElementById('secure-toggle').checked;
+  document.getElementById('secure-pill').classList.toggle('show', useSecure);
+  if (peer) restartPeer();
+}
+
+function applyCustomId() {
+  const v = document.getElementById('custom-id-input').value.trim();
+  if (!v) { showStatus('send-status', 'err', 'Type an ID first, then tap Save.'); return; }
+  customIdVal = v;
+  restartPeer();
+}
+
+function buildPeerId() {
+  if (!useCustomId || !customIdVal) return undefined;
+  if (useSecure) return customIdVal + '-' + Math.random().toString(36).slice(2, 7);
+  return customIdVal;
+}
+
+function restartPeer() {
+  if (peer) { try { peer.destroy(); } catch(e) {} peer = null; }
+  setShow('share-block', false);
+  showStatus('send-status', 'waiting', 'Getting a new sender ID…');
+  initPeer();
+}
+
+// ============================================================
+// PEER (INTERNET)
+// ============================================================
+function initPeer() {
+  const id = buildPeerId();
+  peer = id ? new Peer(id, { debug: 0 }) : new Peer({ debug: 0 });
+
+  peer.on('open', pid => {
+    myPeerId = pid;
+    showStatus('send-status', 'ok', 'Your ID is ready. Share the link below.');
+    if (selectedFiles.length) revealShareBlock(pid);
+  });
+
+  peer.on('connection', c => {
+    conn = c;
+    showStatus('send-status', 'live', 'Receiver connected. Sending…');
+    conn.on('open', () => { if (selectedFiles.length) sendFiles(); });
+    conn.on('error', () => showStatus('send-status', 'err', 'Connection dropped. Ask the receiver to try again.'));
+  });
+
+  peer.on('error', e => {
+    if (e.type === 'unavailable-id') {
+      showStatus('send-status', 'err', 'That ID is already taken. Change the custom ID and try again.');
+    } else {
+      showStatus('send-status', 'err', 'Could not connect to the relay. Check your internet and reload.');
+    }
+  });
+}
+
+// ============================================================
+// DRAG AND DROP
+// ============================================================
+function onDrag(e, zoneId, over) {
+  e.preventDefault();
+  document.getElementById(zoneId).classList.toggle('drag', over);
+}
+
+function onDrop(e, mode) {
+  e.preventDefault();
+  const zoneId = mode === 'inet' ? 'dropzone' : 'local-dropzone';
+  document.getElementById(zoneId).classList.remove('drag');
+  if (e.dataTransfer.files && e.dataTransfer.files.length) onFileSelect(e.dataTransfer.files, mode);
+}
+
+function onFileSelect(fileList, mode) {
+  if (!fileList || !fileList.length) return;
+  const incoming = Array.from(fileList);
+
+  if (mode === 'inet') {
+    selectedFiles = selectedFiles.concat(incoming);
+    document.getElementById('dropzone').style.display = 'none';
+    renderFileList('file-pill-list', selectedFiles, 'inet');
+    setShow('add-more-row', true);
+    if (myPeerId) revealShareBlock(myPeerId);
+  } else {
+    localSelectedFiles = localSelectedFiles.concat(incoming);
+    document.getElementById('local-dropzone').style.display = 'none';
+    renderFileList('local-file-pill-list', localSelectedFiles, 'local');
+    setShow('local-add-more-row', true);
+    // Restart the local channel so it carries the full, current batch.
+    startLocalServer(localSelectedFiles);
+  }
+}
+
+function renderFileList(listId, files, mode) {
+  const list = document.getElementById(listId);
+  list.innerHTML = '';
+  files.forEach((file, idx) => {
+    const item = document.createElement('div');
+    item.className = 'file-pill';
+    item.innerHTML =
+      '<span class="file-pill-icon">' + fileTypeIcon(file.name) + '</span>' +
+      '<div class="file-pill-info">' +
+        '<div class="file-pill-name">' + escHtml(file.name) + '</div>' +
+        '<div class="file-pill-size">' + fmtSize(file.size) + '</div>' +
+      '</div>' +
+      '<button class="file-remove" onclick="removeFile(\'' + mode + '\', ' + idx + ')" aria-label="Remove ' + escHtml(file.name) + '">' + ICON_X + '</button>';
+    list.appendChild(item);
+  });
+}
+
+function removeFile(mode, idx) {
+  if (mode === 'inet') {
+    selectedFiles.splice(idx, 1);
+    if (selectedFiles.length) {
+      renderFileList('file-pill-list', selectedFiles, 'inet');
+    } else {
+      document.getElementById('file-pill-list').innerHTML = '';
+      document.getElementById('share-block').classList.remove('show');
+      document.getElementById('dropzone').style.display = '';
+      document.getElementById('file-input').value = '';
+      setShow('add-more-row', false);
+      hideTunnel('send');
+    }
+  } else {
+    localSelectedFiles.splice(idx, 1);
+    if (localSelectedFiles.length) {
+      renderFileList('local-file-pill-list', localSelectedFiles, 'local');
+      startLocalServer(localSelectedFiles);
+    } else {
+      document.getElementById('local-file-pill-list').innerHTML = '';
+      document.getElementById('local-dropzone').style.display = '';
+      document.getElementById('local-file-input').value = '';
+      setShow('local-add-more-row', false);
+      stopLocalServer();
+      showStatus('local-send-status', 'idle', 'Choose files to create a local link.');
+      hideTunnel('local-send');
+    }
+  }
+}
+
+// ============================================================
+// SHARE BLOCK (INTERNET)
+// ============================================================
+function revealShareBlock(id) {
+  document.getElementById('share-block').classList.add('show');
+  const link = location.href.split('?')[0] + '?rid=' + id;
+  document.getElementById('share-link').textContent = link;
+  const qrCanvas = document.getElementById('qr-canvas');
+  qrCanvas.innerHTML = '';
+  new QRCode(qrCanvas, {
+    text: link, width: 172, height: 172,
+    colorDark: '#171717', colorLight: '#ffffff',
+    correctLevel: QRCode.CorrectLevel.H
+  });
+  const qrImg = qrCanvas.querySelector('img');
+  if (qrImg) qrImg.alt = 'QR code linking to this file — scan to receive it';
+}
+
+function copyText(textElId, btnId) {
+  const text = document.getElementById(textElId).textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.getElementById(btnId);
+    const orig = btn.textContent;
+    btn.textContent = 'Copied';
+    setTimeout(() => btn.textContent = orig, 1800);
+  }).catch(() => {
+    const ta = document.createElement('textarea');
+    ta.value = text; document.body.appendChild(ta);
+    ta.select(); document.execCommand('copy');
+    document.body.removeChild(ta);
+  });
+}
+
+// ============================================================
+// SEND FILE (INTERNET)
+// ============================================================
+function sendFiles() {
+  sendFileAt(0);
+}
+
+function sendFileAt(idx) {
+  if (idx >= selectedFiles.length) {
+    const n = selectedFiles.length;
+    showStatus('send-status', 'ok', n > 1 ? 'All ' + n + ' files sent. The receiver can now download them.' : 'File sent. The receiver can now download it.');
+    setTunnel('send', 100);
+    return;
+  }
+
+  const file = selectedFiles[idx];
+  const label = selectedFiles.length > 1 ? '(' + (idx + 1) + '/' + selectedFiles.length + ') ' + file.name : file.name;
+
+  const reader = new FileReader();
+  reader.onload = e => {
+    const buf = e.target.result;
+    const total = buf.byteLength;
+    let offset = 0;
+
+    conn.send({ type: 'meta', name: file.name, size: total, index: idx, count: selectedFiles.length });
+    showTunnel('send', label);
+    showStatus('send-status', 'live', 'Sending ' + label + '…');
+
+    function sc() {
+      if (offset >= total) {
+        conn.send({ type: 'done' });
+        setTunnel('send', 100);
+        sendFileAt(idx + 1);
+        return;
+      }
+      const slice = buf.slice(offset, offset + CHUNK);
+      conn.send({ type: 'chunk', data: slice });
+      offset += slice.byteLength;
+      setTunnel('send', Math.round(offset / total * 100));
+      setTimeout(sc, 0);
+    }
+    sc();
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+// ============================================================
+// RECEIVE (INTERNET)
+// ============================================================
+function onRecvIdInput() {
+  document.getElementById('connect-btn').disabled = !document.getElementById('recv-id').value.trim();
+}
+
+function connectToPeer() {
+  const id = document.getElementById('recv-id').value.trim();
+  if (!id) return;
+  if (!peer) peer = new Peer({ debug: 0 });
+
+  showStatus('recv-status', 'live', 'Connecting to sender…');
+  conn = peer.connect(id, { reliable: true });
+
+  conn.on('open', () => showStatus('recv-status', 'live', 'Connected. Waiting for the file…'));
+
+  conn.on('data', d => {
+    if (d.type === 'meta') {
+      recvMeta = d; recvChunks = []; recvSize = 0;
+      const tag = (typeof d.count === 'number' && d.count > 1) ? '(' + (d.index + 1) + '/' + d.count + ') ' : '';
+      showStatus('recv-status', 'live', 'Receiving ' + tag + d.name + '…');
+      showTunnel('recv', tag + d.name);
+      setShow('recv-tunnel-label', true);
+    } else if (d.type === 'chunk') {
+      recvChunks.push(d.data);
+      recvSize += d.data.byteLength;
+      setTunnel('recv', Math.round(recvSize / recvMeta.size * 100));
+    } else if (d.type === 'done') {
+      const isLast = !(typeof recvMeta.count === 'number') || recvMeta.index >= recvMeta.count - 1;
+      showStatus('recv-status', 'ok', isLast ? 'Done. All files saved below.' : recvMeta.name + ' saved. Receiving the next file…');
+      buildDownload('recv-list', recvChunks, recvMeta, false);
+      setTunnel('recv', 100);
+    }
+  });
+
+  conn.on('error', () => showStatus('recv-status', 'err', 'Could not reach the sender. Check the ID and try again.'));
+}
+
+function buildDownload(listId, chunks, meta, isLocal) {
+  const blob = new Blob(chunks);
+  const url  = URL.createObjectURL(blob);
+  const list = document.getElementById(listId);
+  const item = document.createElement('div');
+  item.className = 'recv-item' + (isLocal ? ' local-recv' : '');
+  item.innerHTML =
+    '<span class="recv-icon">' + fileTypeIcon(meta.name) + '</span>' +
+    '<div class="recv-meta">' +
+      '<div class="recv-name">' + escHtml(meta.name) + '</div>' +
+      '<div class="recv-size">' + fmtSize(blob.size) + '</div>' +
+    '</div>' +
+    '<a class="btn-download' + (isLocal ? ' local' : '') + '" href="' + url + '" download="' + escHtml(meta.name) + '">Save file</a>';
+  list.appendChild(item);
+}
+
+// ============================================================
+// LOCAL SEND (BroadcastChannel, same device same origin)
+// ============================================================
+function startLocalServer(files) {
+  // BroadcastChannel works between tabs on the same device and origin.
+  // It does not work across different physical devices.
+  // Re-runs whenever the batch changes (file added or removed), so it
+  // always reflects the current selection under a fresh channel ID.
+  localChannelId = 'coffeeshare-' + Math.random().toString(36).slice(2, 10);
+  setupBC(files);
+}
+
+function setupBC(files) {
+  if (localBC) { try { localBC.close(); } catch(e) {} }
+  localBC = new BroadcastChannel(localChannelId);
+
+  localBC.onmessage = evt => {
+    const d = evt.data;
+    if (d.type !== 'request') return;
+    showStatus('local-send-status', 'local', 'Receiver connected. Sending…');
+    sendLocalFileAt(files, 0);
+  };
+
+  // Build the receive link using the current page URL with the channel ID
+  const receiveLink = location.origin + location.pathname + '?local=' + localChannelId;
+
+  document.getElementById('local-share-link').textContent = receiveLink;
+  const step2 = document.getElementById('local-step2');
+  step2.style.display = 'flex';
+  showStatus('local-send-status', 'local-ok', 'Files ready. Open the receive tab to transfer.');
+}
+
+function sendLocalFileAt(files, idx) {
+  if (idx >= files.length) {
+    const n = files.length;
+    showStatus('local-send-status', 'local-ok', n > 1 ? 'Sent. All ' + n + ' files are ready to download in the receive tab.' : 'Sent. The file is ready to download in the receive tab.');
+    setTunnel('local-send', 100);
+    return;
+  }
+
+  const file = files[idx];
+  const label = files.length > 1 ? '(' + (idx + 1) + '/' + files.length + ') ' + file.name : file.name;
+
+  const reader = new FileReader();
+  reader.onload = e => {
+    const buf = e.target.result;
+    const total = buf.byteLength;
+    let offset = 0;
+
+    showTunnel('local-send', label);
+    localBC.postMessage({ type: 'meta', name: file.name, size: total, index: idx, count: files.length });
+
+    function sc() {
+      if (offset >= total) {
+        localBC.postMessage({ type: 'done' });
+        setTunnel('local-send', 100);
+        sendLocalFileAt(files, idx + 1);
+        return;
+      }
+      const slice = buf.slice(offset, offset + CHUNK);
+      localBC.postMessage({ type: 'chunk', data: slice });
+      offset += CHUNK;
+      setTunnel('local-send', Math.min(100, Math.round(offset / total * 100)));
+      setTimeout(sc, 0);
+    }
+    sc();
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function openLocalReceiveTab() {
+  // Open the receive link in a new tab. BroadcastChannel will connect them.
+  if (!localChannelId) return;
+  const receiveLink = location.origin + location.pathname + '?local=' + localChannelId;
+  window.open(receiveLink, '_blank');
+  showStatus('local-send-status', 'local', 'Receive tab opened. Transfer will start automatically.');
+}
+
+function stopLocalServer() {
+  if (localBC) { try { localBC.close(); } catch(e) {} localBC = null; }
+  localChannelId = null;
+  const step2 = document.getElementById('local-step2');
+  if (step2) step2.style.display = 'none';
+}
+
+// ============================================================
+// LOCAL RECEIVE
+// ============================================================
+function handleLocalParam(channelId) {
+  // This page was opened by the sender's "Open Receive tab" button.
+  // Switch to receive mode and connect via BroadcastChannel.
+  switchDir('recv');
+  switchMode('local');
+
+  // Hide the waiting box, show connecting status
+  const waitBox = document.getElementById('local-recv-waiting');
+  if (waitBox) waitBox.style.display = 'none';
+
+  const bc = new BroadcastChannel(channelId);
+  let rChunks = [], rMeta = null, rSize = 0;
+
+  showStatus('local-recv-status', 'local', 'Connecting to sender…');
+
+  bc.onmessage = evt => {
+    const d = evt.data;
+    if (d.type === 'meta') {
+      rMeta = d; rChunks = []; rSize = 0;
+      const tag = (typeof d.count === 'number' && d.count > 1) ? '(' + (d.index + 1) + '/' + d.count + ') ' : '';
+      showStatus('local-recv-status', 'local', 'Receiving ' + tag + d.name + '…');
+      showTunnel('local-recv', tag + d.name);
+    } else if (d.type === 'chunk') {
+      rChunks.push(d.data);
+      rSize += d.data.byteLength;
+      setTunnel('local-recv', Math.round(rSize / rMeta.size * 100));
+    } else if (d.type === 'done') {
+      const isLast = !(typeof rMeta.count === 'number') || rMeta.index >= rMeta.count - 1;
+      showStatus('local-recv-status', 'local-ok', isLast ? 'Done. Tap Save file to download.' : rMeta.name + ' ready. Receiving the next file…');
+      buildDownload('local-recv-list', rChunks, rMeta, true);
+      setTunnel('local-recv', 100);
+      if (isLast) bc.close();
+    }
+  };
+
+  // Tell the sender we are ready
+  setTimeout(() => {
+    bc.postMessage({ type: 'request' });
+  }, 400);
+}
+
+function initLocalIP() {
+  // No-op: IP detection removed. Local mode uses BroadcastChannel, not IP.
+}
+
+// ============================================================
+// TUNNEL BAR HELPERS
+// ============================================================
+function showTunnel(key, fileName) {
+  // key: 'send' | 'recv' | 'local-send' | 'local-recv'
+  const tunnelEl = document.getElementById(key + '-tunnel');
+  const labelEl  = document.getElementById(key + '-tunnel-label');
+  const nameEl   = document.getElementById(key + '-tunnel-name');
+  if (tunnelEl) { tunnelEl.classList.add('show'); }
+  if (labelEl)  { labelEl.classList.add('show'); }
+  if (nameEl)   { nameEl.textContent = fileName; }
+}
+
+function hideTunnel(key) {
+  const tunnelEl = document.getElementById(key + '-tunnel');
+  const labelEl  = document.getElementById(key + '-tunnel-label');
+  if (tunnelEl) { tunnelEl.classList.remove('show'); const f = tunnelEl.querySelector('.tunnel-fill'); if(f) f.style.width='0%'; }
+  if (labelEl)  { labelEl.classList.remove('show'); }
+}
+
+function setTunnel(key, pct) {
+  const fillEl = document.getElementById(key + '-tunnel-fill') || document.getElementById(key + '-fill');
+  const pctEl  = document.getElementById(key + '-tunnel-pct') || document.getElementById(key + '-pct-text');
+  if (fillEl) fillEl.style.width = pct + '%';
+  if (pctEl)  pctEl.textContent  = pct + '%';
+}
+
+// ============================================================
+// STATUS HELPER
+// ============================================================
+function showStatus(rowId, dotState, text) {
+  const row = document.getElementById(rowId);
+  if (!row) return;
+  row.querySelector('.status-dot').className = 'status-dot ' + dotState;
+  row.querySelector('.status-text').textContent = text;
+}
+
+// ============================================================
+// URL PARAMS
+// ============================================================
+function checkUrlParams() {
+  const p = new URLSearchParams(location.search);
+  const rid   = p.get('rid');
+  const local = p.get('local');
+
+  if (rid) {
+    switchDir('recv');
+    document.getElementById('recv-id').value = rid;
+    onRecvIdInput();
+  }
+
+  if (local) {
+    handleLocalParam(local);
+  }
+}
+
+// ============================================================
+// HELPERS
+// ============================================================
+function fmtSize(b) {
+  if (b < 1024)       return b + ' B';
+  if (b < 1048576)    return (b / 1024).toFixed(1) + ' KB';
+  if (b < 1073741824) return (b / 1048576).toFixed(1) + ' MB';
+  return (b / 1073741824).toFixed(2) + ' GB';
+}
+
+// Base document outline shared by every file-type icon, plus an inner
+// glyph that varies by category. All icons are single-color (currentColor)
+// so they inherit whatever text color they're placed in.
+const FILE_OUTLINE = '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/>';
+const FILE_INNER = {
+  image:   '<circle cx="10" cy="13" r="1.3"/><path d="m8.5 18 2.5-2.5 2 2 3.5-3.5 2.5 2.5"/>',
+  video:   '<path d="m10.5 12.5 4 2.25-4 2.25z"/>',
+  audio:   '<circle cx="9.5" cy="18" r="1.6"/><path d="M11 18V9.5l5-1v7"/>',
+  archive: '<line x1="12" y1="9" x2="12" y2="10.5"/><line x1="12" y1="12" x2="12" y2="13.5"/><line x1="12" y1="15" x2="12" y2="16.5"/>',
+  doc:     '<line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="16.5" x2="16" y2="16.5"/><line x1="8" y1="9.5" x2="10.5" y2="9.5"/>',
+  sheet:   '<line x1="8" y1="11.5" x2="16" y2="11.5"/><line x1="8" y1="15.5" x2="16" y2="15.5"/><line x1="11.3" y1="9.5" x2="11.3" y2="19"/>',
+  slide:   '<rect x="7.5" y="14.5" width="2" height="3.5"/><rect x="11" y="11.5" width="2" height="6.5"/><rect x="14.5" y="9.5" width="2" height="8.5"/>',
+  code:    '<polyline points="9 12.5 7 14.5 9 16.5"/><polyline points="15 12.5 17 14.5 15 16.5"/>',
+  generic: '<line x1="8" y1="13" x2="14" y2="13"/><line x1="8" y1="16.5" x2="12" y2="16.5"/>'
+};
+
+function fileTypeIcon(name) {
+  const ext = (name.split('.').pop() || '').toLowerCase();
+  const map = {
+    pdf: 'doc',
+    jpg: 'image', jpeg: 'image', png: 'image', gif: 'image', webp: 'image', svg: 'image',
+    mp4: 'video', mov: 'video', avi: 'video', mkv: 'video',
+    mp3: 'audio', wav: 'audio', flac: 'audio',
+    zip: 'archive', rar: 'archive', gz: 'archive', tar: 'archive',
+    doc: 'doc', docx: 'doc', txt: 'doc', md: 'doc',
+    xls: 'sheet', xlsx: 'sheet',
+    ppt: 'slide', pptx: 'slide',
+    js: 'code', ts: 'code', py: 'code', html: 'code', css: 'code', json: 'code'
+  };
+  const kind = map[ext] || 'generic';
+  return '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + FILE_OUTLINE + FILE_INNER[kind] + '</svg>';
+}
+
+const ICON_X = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="M6 6l12 12"/></svg>';
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ============================================================
+// BOOT
+// ============================================================
+initPeer();
+initLocalIP();
+checkUrlParams();
+updateSubPanels();
+</script>
+</body>
+</html>

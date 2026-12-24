@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FAQ — cooy</title>
+<meta name="description" content="Answers to the most common questions about how cooy sends files.">
+<meta name="theme-color" content="#0C0E14">
+<link rel="canonical" href="https://cooy.netlify.app/faq.html">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%A4%3C/text%3E%3C/svg%3E">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="cooy">
+<meta property="og:title" content="FAQ — cooy">
+<meta property="og:description" content="Answers to the most common questions about how cooy sends files.">
+<meta property="og:url" content="https://cooy.netlify.app/faq.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --ink:    #0C0E14;
+  --slate:  #1A1D27;
+  --wire:   #2C3047;
+  --chalk:  #D6D9E8;
+  --dim:    #6B7194;
+  --mint:   #2DD4BF;
+  --ember:  #F97316;
+  --local:  #60A5FA;
+  --grad-send: linear-gradient(135deg, #2DD4BF 0%, #60A5FA 100%);
+  --grad-support: linear-gradient(135deg, #F97316 0%, #FB7185 100%);
+  --radius: 12px;
+  --display: 'Space Grotesk', sans-serif;
+  --body: 'Inter', sans-serif;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+html { font-size: 16px; }
+
+body {
+  background: var(--ink);
+  color: var(--chalk);
+  font-family: var(--body);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+:focus-visible { outline: 2px solid var(--mint); outline-offset: 3px; border-radius: 4px; }
+
+header {
+  width: 100%;
+  padding: 0 24px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--wire);
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: var(--ink);
+}
+
+.wordmark { display: flex; align-items: center; user-select: none; line-height: 1; text-decoration: none; }
+
+.header-right { margin-left: auto; }
+
+.btn-back {
+  font-family: var(--body);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--dim);
+  text-decoration: none;
+  padding: 7px 14px;
+  border: 1.5px solid var(--wire);
+  border-radius: 999px;
+  transition: border-color 0.15s, color 0.15s;
+}
+.btn-back:hover { border-color: var(--mint); color: var(--mint); }
+
+main {
+  width: 100%;
+  max-width: 640px;
+  padding: 40px 20px 32px;
+  flex: 1;
+}
+
+.eyebrow {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--mint);
+  margin-bottom: 10px;
+}
+
+h1 {
+  font-family: var(--display);
+  font-size: clamp(26px, 6vw, 34px);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.5px;
+  margin-bottom: 12px;
+}
+
+.lede {
+  font-size: 15px;
+  color: var(--dim);
+  line-height: 1.7;
+  max-width: 520px;
+  margin-bottom: 32px;
+}
+
+h2 {
+  font-family: var(--display);
+  font-size: 18px;
+  font-weight: 600;
+  margin: 28px 0 10px;
+}
+
+p { font-size: 14px; line-height: 1.75; color: var(--chalk); margin-bottom: 14px; }
+p.dim { color: var(--dim); }
+
+ul, ol { margin: 0 0 14px 20px; }
+li { font-size: 14px; line-height: 1.75; color: var(--chalk); margin-bottom: 6px; }
+
+a.inline { color: var(--mint); text-decoration: underline; text-underline-offset: 2px; }
+
+.card {
+  background: var(--slate);
+  border: 1px solid var(--wire);
+  border-radius: var(--radius);
+  padding: 18px 20px;
+  margin-bottom: 14px;
+}
+
+.card h3 {
+  font-family: var(--body);
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 6px;
+  color: var(--chalk);
+}
+
+.card p { margin-bottom: 0; color: var(--dim); font-size: 13.5px; }
+
+.contact-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--slate);
+  border: 1px solid var(--wire);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  margin-bottom: 12px;
+  text-decoration: none;
+  transition: border-color 0.15s;
+}
+.contact-row:hover { border-color: var(--mint); }
+.contact-label { display: flex; flex-direction: column; gap: 2px; }
+.contact-label span:first-child { font-size: 14px; font-weight: 600; color: var(--chalk); }
+.contact-label span:last-child { font-size: 12.5px; color: var(--dim); }
+.contact-arrow { font-size: 18px; color: var(--mint); }
+
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--grad-send);
+  color: var(--ink);
+  font-family: var(--body);
+  font-weight: 600;
+  font-size: 14px;
+  padding: 12px 20px;
+  border-radius: 8px;
+  text-decoration: none;
+  margin-top: 8px;
+}
+
+.site-footer {
+  width: 100%;
+  max-width: 640px;
+  padding: 24px 20px 40px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  border-top: 1px solid var(--wire);
+}
+.site-footer-nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; }
+.site-footer-nav a { font-size: 12px; color: var(--dim); text-decoration: none; }
+.site-footer-nav a:hover { color: var(--mint); }
+.site-footer-copy { font-size: 11px; color: var(--dim); }
+.site-footer-copy a { color: var(--dim); }
+.site-footer-copy a:hover { color: var(--mint); }
+
+/* ============================================================
+   RESPONSIVE — tablet & desktop get more breathing room,
+   the content stays a centered column instead of stretching
+   edge to edge on wide screens.
+============================================================ */
+@media (min-width: 768px) {
+  header { padding: 0 40px; height: 64px; }
+  main { max-width: 620px; padding: 56px 24px 48px; }
+  .site-footer { max-width: 620px; padding: 28px 24px 48px; }
+}
+
+@media (min-width: 1024px) {
+  header { padding: 0 64px; height: 68px; }
+  main { max-width: 680px; padding: 72px 24px 56px; }
+  .site-footer { max-width: 680px; }
+  h1 { font-size: 38px; }
+}
+
+
+</style>
+</head>
+<body>
+<header>
+  <a class="wordmark" href="index.html" aria-label="cooy home">
+      <svg width="38" height="24" viewBox="0 0 38 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <circle cx="13" cy="12" r="9" fill="#2DD4BF" opacity="0.9"/>
+        <circle cx="25" cy="12" r="9" fill="#0C0E14" stroke="#2DD4BF" stroke-width="2"/>
+        <path d="M19 4.5 A9 9 0 0 1 19 19.5 A9 9 0 0 1 19 4.5 Z" fill="#2DD4BF" opacity="0.18"/>
+      </svg>
+    </a>
+  <div class="header-right">
+    <a class="btn-back" href="index.html">&larr; Back to app</a>
+  </div>
+</header>
+<main>
+
+<div class="eyebrow">FAQ</div>
+<h1>Questions people actually ask</h1>
+<p class="lede">The short answers, no scrolling through a wall of legal text required.</p>
+<div class="card"><h3>Is my file stored anywhere?</h3><p>No. cooy transfers directly between your browser and the receiver's browser. There is no server storage step, so there's nothing to leak, lose, or subpoena.</p></div>
+<div class="card"><h3>What happens if I close the tab?</h3><p>The transfer stops immediately. Keep the sender tab open until the receiver has finished downloading.</p></div>
+<div class="card"><h3>Does local WiFi mode need internet?</h3><p>No. It uses your browser's own messaging between tabs or devices on the same network. If you're sending between two tabs on the same device, it works with no network at all.</p></div>
+<div class="card"><h3>Is there a file size limit?</h3><p>Practically, it's limited by your device's memory and the stability of the connection, not by cooy itself. Bigger files just take longer.</p></div>
+<div class="card"><h3>Do I need to sign up?</h3><p>Never. No account, no email, no password.</p></div>
+<div class="card"><h3>Is cooy really free?</h3><p>Yes. It costs almost nothing to run since nothing is stored. If it's useful to you, a small contribution helps keep it that way.</p></div>
+<a class="btn-primary" href="index.html">Back to sending files &rarr;</a>
+
+</main>
+<footer class="site-footer">
+  <nav class="site-footer-nav" aria-label="Site links">
+    <a href="index.html">App</a>
+    <a href="about.html">About</a>
+    <a href="faq.html">FAQ</a>
+    <a href="support.html">Support</a>
+    <a href="contact.html">Contact</a>
+    <a href="privacy.html">Privacy</a>
+    <a href="terms.html">Terms</a>
+  </nav>
+  <p class="site-footer-copy">cooy &middot; built by <a href="https://t.me/vikeshk" target="_blank" rel="noopener">Vikesh</a></p>
+</footer>
+</body>
+</html>
