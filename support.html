@@ -3,336 +3,146 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Support cooy — keep it free</title>
-<meta name="description" content="If cooy saves you time, support the person who builds and maintains it.">
-<meta name="theme-color" content="#0C0E14">
-<link rel="canonical" href="https://cooy.netlify.app/support.html">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%A4%3C/text%3E%3C/svg%3E">
+<title>Support — CoffeeShare</title>
+<meta name="description" content="If CoffeeShare saves you time, support the person who builds and maintains it.">
+<meta name="author" content="CoffeeShare">
+<meta name="theme-color" content="#fafafa">
+<link rel="canonical" href="https://coffeeshare.pages.dev/support.html">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23171717' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M17 8h1a4 4 0 1 1 0 8h-1'/%3E%3Cpath d='M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z'/%3E%3Cline x1='6' y1='1' x2='6' y2='4'/%3E%3Cline x1='10' y1='1' x2='10' y2='4'/%3E%3Cline x1='14' y1='1' x2='14' y2='4'/%3E%3C/svg%3E">
+
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="cooy">
-<meta property="og:title" content="Support cooy — keep it free">
-<meta property="og:description" content="If cooy saves you time, support the person who builds and maintains it.">
-<meta property="og:url" content="https://cooy.netlify.app/support.html">
+<meta property="og:site_name" content="CoffeeShare">
+<meta property="og:title" content="Support — CoffeeShare">
+<meta property="og:description" content="If CoffeeShare saves you time, support the person who builds and maintains it.">
+<meta property="og:url" content="https://coffeeshare.pages.dev/support.html">
+
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Support — CoffeeShare">
+<meta name="twitter:description" content="If CoffeeShare saves you time, support the person who builds and maintains it.">
+
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<style>
-
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
-:root {
-  --ink:    #0C0E14;
-  --slate:  #1A1D27;
-  --wire:   #2C3047;
-  --chalk:  #D6D9E8;
-  --dim:    #6B7194;
-  --mint:   #2DD4BF;
-  --ember:  #F97316;
-  --local:  #60A5FA;
-  --grad-send: linear-gradient(135deg, #2DD4BF 0%, #60A5FA 100%);
-  --grad-support: linear-gradient(135deg, #F97316 0%, #FB7185 100%);
-  --radius: 12px;
-  --display: 'Space Grotesk', sans-serif;
-  --body: 'Inter', sans-serif;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
-}
-
-html { font-size: 16px; }
-
-body {
-  background: var(--ink);
-  color: var(--chalk);
-  font-family: var(--body);
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-:focus-visible { outline: 2px solid var(--mint); outline-offset: 3px; border-radius: 4px; }
-
-header {
-  width: 100%;
-  padding: 0 24px;
-  height: 56px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  border-bottom: 1px solid var(--wire);
-  position: sticky;
-  top: 0;
-  z-index: 50;
-  background: var(--ink);
-}
-
-.wordmark { display: flex; align-items: center; user-select: none; line-height: 1; text-decoration: none; }
-
-.header-right { margin-left: auto; }
-
-.btn-back {
-  font-family: var(--body);
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--dim);
-  text-decoration: none;
-  padding: 7px 14px;
-  border: 1.5px solid var(--wire);
-  border-radius: 999px;
-  transition: border-color 0.15s, color 0.15s;
-}
-.btn-back:hover { border-color: var(--mint); color: var(--mint); }
-
-main {
-  width: 100%;
-  max-width: 640px;
-  padding: 40px 20px 32px;
-  flex: 1;
-}
-
-.eyebrow {
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--mint);
-  margin-bottom: 10px;
-}
-
-h1 {
-  font-family: var(--display);
-  font-size: clamp(26px, 6vw, 34px);
-  font-weight: 600;
-  line-height: 1.2;
-  letter-spacing: -0.5px;
-  margin-bottom: 12px;
-}
-
-.lede {
-  font-size: 15px;
-  color: var(--dim);
-  line-height: 1.7;
-  max-width: 520px;
-  margin-bottom: 32px;
-}
-
-h2 {
-  font-family: var(--display);
-  font-size: 18px;
-  font-weight: 600;
-  margin: 28px 0 10px;
-}
-
-p { font-size: 14px; line-height: 1.75; color: var(--chalk); margin-bottom: 14px; }
-p.dim { color: var(--dim); }
-
-ul, ol { margin: 0 0 14px 20px; }
-li { font-size: 14px; line-height: 1.75; color: var(--chalk); margin-bottom: 6px; }
-
-a.inline { color: var(--mint); text-decoration: underline; text-underline-offset: 2px; }
-
-.card {
-  background: var(--slate);
-  border: 1px solid var(--wire);
-  border-radius: var(--radius);
-  padding: 18px 20px;
-  margin-bottom: 14px;
-}
-
-.card h3 {
-  font-family: var(--body);
-  font-size: 14px;
-  font-weight: 600;
-  margin-bottom: 6px;
-  color: var(--chalk);
-}
-
-.card p { margin-bottom: 0; color: var(--dim); font-size: 13.5px; }
-
-.contact-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  background: var(--slate);
-  border: 1px solid var(--wire);
-  border-radius: var(--radius);
-  padding: 16px 18px;
-  margin-bottom: 12px;
-  text-decoration: none;
-  transition: border-color 0.15s;
-}
-.contact-row:hover { border-color: var(--mint); }
-.contact-label { display: flex; flex-direction: column; gap: 2px; }
-.contact-label span:first-child { font-size: 14px; font-weight: 600; color: var(--chalk); }
-.contact-label span:last-child { font-size: 12.5px; color: var(--dim); }
-.contact-arrow { font-size: 18px; color: var(--mint); }
-
-.btn-primary {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  background: var(--grad-send);
-  color: var(--ink);
-  font-family: var(--body);
-  font-weight: 600;
-  font-size: 14px;
-  padding: 12px 20px;
-  border-radius: 8px;
-  text-decoration: none;
-  margin-top: 8px;
-}
-
-.site-footer {
-  width: 100%;
-  max-width: 640px;
-  padding: 24px 20px 40px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  border-top: 1px solid var(--wire);
-}
-.site-footer-nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; }
-.site-footer-nav a { font-size: 12px; color: var(--dim); text-decoration: none; }
-.site-footer-nav a:hover { color: var(--mint); }
-.site-footer-copy { font-size: 11px; color: var(--dim); }
-.site-footer-copy a { color: var(--dim); }
-.site-footer-copy a:hover { color: var(--mint); }
-
-/* ============================================================
-   RESPONSIVE — tablet & desktop get more breathing room,
-   the content stays a centered column instead of stretching
-   edge to edge on wide screens.
-============================================================ */
-@media (min-width: 768px) {
-  header { padding: 0 40px; height: 64px; }
-  main { max-width: 620px; padding: 56px 24px 48px; }
-  .site-footer { max-width: 620px; padding: 28px 24px 48px; }
-}
-
-@media (min-width: 1024px) {
-  header { padding: 0 64px; height: 68px; }
-  main { max-width: 680px; padding: 72px 24px 56px; }
-  .site-footer { max-width: 680px; }
-  h1 { font-size: 38px; }
-}
-
-
-.support-hero { margin-bottom: 28px; }
-.reason-grid { display: grid; grid-template-columns: 1fr; gap: 12px; margin-bottom: 32px; }
-@media (min-width: 640px) { .reason-grid { grid-template-columns: 1fr 1fr; } }
-.reason-card {
-  background: var(--slate);
-  border: 1px solid var(--wire);
-  border-radius: var(--radius);
-  padding: 16px 18px;
-}
-.reason-card .emoji { font-size: 20px; margin-bottom: 8px; display: block; }
-.reason-card h3 { font-family: var(--body); font-size: 14px; font-weight: 600; margin-bottom: 4px; }
-.reason-card p { font-size: 13px; color: var(--dim); margin-bottom: 0; }
-
-.support-card {
-  background: var(--slate);
-  border: 1px solid var(--wire);
-  border-radius: var(--radius);
-  padding: 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.section-label {
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--dim);
-}
-
-.divider {
-  text-align: center;
-  font-size: 12px;
-  color: var(--dim);
-  position: relative;
-}
-
-</style>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="pages.css">
 </head>
 <body>
+
 <header>
-  <a class="wordmark" href="index.html" aria-label="cooy home">
-      <svg width="38" height="24" viewBox="0 0 38 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-        <circle cx="13" cy="12" r="9" fill="#2DD4BF" opacity="0.9"/>
-        <circle cx="25" cy="12" r="9" fill="#0C0E14" stroke="#2DD4BF" stroke-width="2"/>
-        <path d="M19 4.5 A9 9 0 0 1 19 19.5 A9 9 0 0 1 19 4.5 Z" fill="#2DD4BF" opacity="0.18"/>
-      </svg>
-    </a>
+  <a class="wordmark" href="index.html" aria-label="CoffeeShare home">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#171717" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M17 8h1a4 4 0 1 1 0 8h-1"/>
+      <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/>
+      <path d="M6 1c0 1-1.2 1-1.2 2S6 4 6 5" stroke="#0070f3"/>
+      <path d="M10 1c0 1-1.2 1-1.2 2S10 4 10 5" stroke="#0070f3"/>
+    </svg>
+    <span class="wordmark-text">CoffeeShare</span>
+  </a>
   <div class="header-right">
     <a class="btn-back" href="index.html">&larr; Back to app</a>
   </div>
 </header>
+
 <main>
+  <div class="page-hero">
+    <div class="hero-glow" aria-hidden="true"></div>
+    <div class="eyebrow">Support</div>
+    <h1>If you find this tool useful, support my work</h1>
+    <p class="lede">CoffeeShare is free, stores nothing, and stays that way because people who use it chip in to keep it running.</p>
+  </div>
 
-<div class="eyebrow">Support</div>
-<div class="support-hero">
-  <h1>If you find this tool useful, support my work</h1>
-  <p class="lede">cooy is free, stores nothing, and stays that way because people who use it chip in to keep it running.</p>
-</div>
-
-<div class="reason-grid">
-  <div class="reason-card"><span class="emoji">🖥️</span><h3>Keeps the lights on</h3><p>Hosting and the signaling server that lets two browsers find each other.</p></div>
-  <div class="reason-card"><span class="emoji">🛠️</span><h3>Funds new features</h3><p>Faster transfers, better mobile support, more ways to share.</p></div>
-  <div class="reason-card"><span class="emoji">🔒</span><h3>No ads, ever</h3><p>Contributions are the only reason cooy doesn't need to sell your data or run ads.</p></div>
-  <div class="reason-card"><span class="emoji">🙌</span><h3>Built solo</h3><p>One person maintaining this in their free time. Every rupee genuinely helps.</p></div>
-</div>
-
-<div class="support-card">
-  <div class="goal-block">
-    <div class="goal-header">
-      <span>🎯 New laptop fund</span>
-      <span style="color:var(--ember)">₹1,30,000</span>
+  <div class="reason-grid">
+    <div class="reason-card">
+      <span class="reason-icon" aria-hidden="true">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+      </span>
+      <h3>Keeps the lights on</h3>
+      <p>Hosting and the signaling server that lets two browsers find each other.</p>
     </div>
-    <div class="goal-track"><div class="goal-fill" id="goal-fill"></div></div>
-  </div>
-
-  <div>
-    <p class="section-label" style="margin-bottom:10px;">Chip in</p>
-    <div class="amount-grid">
-      <button class="amount-btn sel" id="amt-49"  onclick="selectAmt(49)">₹49</button>
-      <button class="amount-btn"     id="amt-99"  onclick="selectAmt(99)">₹99</button>
-      <button class="amount-btn"     id="amt-199" onclick="selectAmt(199)">₹199</button>
-      <button class="amount-btn"     id="amt-c"   onclick="selectAmt('custom')">Other</button>
+    <div class="reason-card">
+      <span class="reason-icon" aria-hidden="true">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+      </span>
+      <h3>Funds new features</h3>
+      <p>Faster transfers, better mobile support, more ways to share.</p>
+    </div>
+    <div class="reason-card">
+      <span class="reason-icon" aria-hidden="true">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      </span>
+      <h3>No ads, ever</h3>
+      <p>Contributions are the only reason CoffeeShare doesn't need to sell your data or run ads.</p>
+    </div>
+    <div class="reason-card">
+      <span class="reason-icon" aria-hidden="true">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+      </span>
+      <h3>Built solo</h3>
+      <p>One person maintaining this in their free time. Every contribution genuinely helps.</p>
     </div>
   </div>
 
-  <div id="custom-amt-row" style="display:none;">
-    <input type="number" id="custom-amt-input" placeholder="Enter amount (₹)" min="1" style="width:100%;padding:10px;background:var(--ink);border:1.5px solid var(--wire);border-radius:8px;color:var(--chalk);font-family:var(--body);font-size:14px;">
+  <div class="support-card">
+    <a class="btn-bmc" href="https://buymeacoffee.com/vike8h" target="_blank" rel="noopener">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>
+      Buy me a coffee
+    </a>
+
+    <div class="divider">or pay via UPI (India)</div>
+
+    <div class="goal-block">
+      <div class="goal-header">
+        <span class="goal-header-label">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+          New laptop fund
+        </span>
+        <span class="goal-header-amt">₹1,30,000</span>
+      </div>
+      <div class="goal-track"><div class="goal-fill" id="goal-fill"></div></div>
+    </div>
+
+    <div>
+      <p class="section-label" style="margin-bottom:10px;">Chip in</p>
+      <div class="amount-grid">
+        <button class="amount-btn sel" id="amt-49"  onclick="selectAmt(49)"  type="button">₹49</button>
+        <button class="amount-btn"     id="amt-99"  onclick="selectAmt(99)"  type="button">₹99</button>
+        <button class="amount-btn"     id="amt-199" onclick="selectAmt(199)" type="button">₹199</button>
+        <button class="amount-btn"     id="amt-c"   onclick="selectAmt('custom')" type="button">Other</button>
+      </div>
+    </div>
+
+    <div id="custom-amt-row" style="display:none;">
+      <input class="custom-amt-input" type="number" id="custom-amt-input" placeholder="Enter amount (₹)" min="1">
+    </div>
+
+    <div class="upi-id-row">
+      <div class="upi-id-box" id="upi-id">vikex@axl</div>
+      <button class="btn-copy-upi" id="copy-upi-btn" type="button" onclick="copyUPI()">Copy</button>
+    </div>
+
+    <button class="btn-upi" type="button" onclick="payUPI()">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+      Open UPI app
+    </button>
+
+    <p class="upi-note">Opens GPay, PhonePe, Paytm, or any UPI app on your device.</p>
+    <p class="upi-note">Prefer to just say hi? <a class="inline" href="contact.html">Reach out here</a>.</p>
   </div>
-
-  <div class="divider">pay via UPI</div>
-  <div class="upi-id-box">vikex@axl</div>
-  <button class="btn-upi" onclick="payUPI()">Open UPI app ⚡</button>
-  <p class="upi-note">Opens GPay, PhonePe, Paytm, or any UPI app on your device.</p>
-  <p class="upi-note">Prefer to just say hi? <a href="contact.html" style="color:var(--mint);">Reach out here</a>.</p>
-</div>
-
 </main>
+
 <footer class="site-footer">
   <nav class="site-footer-nav" aria-label="Site links">
     <a href="index.html">App</a>
     <a href="about.html">About</a>
     <a href="faq.html">FAQ</a>
-    <a href="support.html">Support</a>
+    <a href="support.html" aria-current="page">Support</a>
     <a href="contact.html">Contact</a>
     <a href="privacy.html">Privacy</a>
     <a href="terms.html">Terms</a>
   </nav>
-  <p class="site-footer-copy">cooy &middot; built by <a href="https://t.me/vikeshk" target="_blank" rel="noopener">Vikesh</a></p>
+  <p class="site-footer-copy">CoffeeShare · built by <a href="https://t.me/vike8h" target="_blank" rel="noopener">Vikesh</a></p>
 </footer>
-<script>
 
+<script>
 'use strict';
 let selectedAmt = 49;
 
@@ -349,12 +159,29 @@ function selectAmt(val) {
   }
 }
 
+function copyUPI() {
+  const id = document.getElementById('upi-id').textContent.trim();
+  const btn = document.getElementById('copy-upi-btn');
+  navigator.clipboard.writeText(id).then(() => {
+    const orig = btn.textContent;
+    btn.textContent = 'Copied';
+    setTimeout(() => { btn.textContent = orig; }, 1800);
+  }).catch(() => {
+    const ta = document.createElement('textarea');
+    ta.value = id;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+  });
+}
+
 function payUPI() {
   const amount = selectedAmt === 'custom'
-    ? (parseInt(document.getElementById('custom-amt-input').value) || 49)
+    ? (parseInt(document.getElementById('custom-amt-input').value, 10) || 49)
     : selectedAmt;
-  location.href = 'upi://pay?pa=vikex@axl&pn=' + encodeURIComponent('cooy') +
-    '&am=' + amount + '&cu=INR&tn=' + encodeURIComponent('Supporting cooy');
+  location.href = 'upi://pay?pa=vikex@axl&pn=' + encodeURIComponent('CoffeeShare') +
+    '&am=' + amount + '&cu=INR&tn=' + encodeURIComponent('Supporting CoffeeShare');
 }
 
 window.addEventListener('DOMContentLoaded', () => {
@@ -363,7 +190,7 @@ window.addEventListener('DOMContentLoaded', () => {
     if (fill) fill.style.width = '12%';
   }, 200);
 });
-
 </script>
+
 </body>
 </html>

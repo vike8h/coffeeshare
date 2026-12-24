@@ -11,6 +11,7 @@ Device-to-device file transfer web app migrated from `https://coffeeshare.pages.
 - `contact.html` — Contact page
 - `privacy.html` — Privacy policy
 - `terms.html` — Terms of service
+- `pages.css` — Shared Vercel Geist stylesheet for the six secondary pages
 
 ## Local Preview
 
