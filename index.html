@@ -1307,6 +1307,7 @@ input::placeholder { color: var(--mute); }
 
 .recent-item {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
   padding: 12px 0;
@@ -1337,14 +1338,49 @@ input::placeholder { color: var(--mute); }
   text-overflow: ellipsis;
 }
 
-.recent-meta, .recent-time {
+.recent-meta {
   font-size: 12px;
   color: var(--mute);
   font-variant-numeric: tabular-nums;
 }
 
 .recent-meta { margin-top: 2px; }
-.recent-time { flex-shrink: 0; white-space: nowrap; }
+.recent-meta time { white-space: nowrap; }
+
+.btn-find {
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  background: var(--canvas-elevated);
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+
+.btn-find:hover, .btn-find[aria-expanded="true"] { border-color: var(--ink); }
+
+.recent-find {
+  flex-basis: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  background: var(--hairline-soft);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--body-c);
+  overflow-wrap: anywhere;
+}
+
+.recent-find-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.recent-find-tip { font-size: 12px; color: var(--mute); }
+.recent-find-note { font-weight: 500; color: var(--ink); }
 .recent-stopped { color: var(--error); font-weight: 500; }
 
 .recent-none {
@@ -1377,7 +1413,7 @@ input::placeholder { color: var(--mute); }
 @media (pointer: coarse) {
   .dz-text { display: none; } /* no drag and drop with a finger */
   input[type="text"], .text-area { font-size: 16px; }
-  .btn-support, .kind-tab, .btn-copy, .btn-download, .zip-btn, .btn-quiet, .btn-addmore { min-height: 44px; }
+  .btn-support, .kind-tab, .btn-copy, .btn-download, .zip-btn, .btn-quiet, .btn-addmore, .btn-find { min-height: 44px; }
   .file-remove { width: 44px; height: 44px; }
   .recent-item { gap: 8px; }
 }
@@ -1840,6 +1876,7 @@ let sendTransferActive = false;
 let inetSendRunId = 0;
 let localSendRunId = 0;
 let activeObjectUrls = [];
+const fileHandles = new WeakMap(); // File -> handle, so Recent can find sent files later
 let autoIdRetries = 0;
 
 let localBC = null;
@@ -2162,7 +2199,6 @@ function attachIncomingListeners(activeConn, onCloseExtra) {
       if (isLast) recvTransferActive = false;
       showStatus('recv-status', 'ok', isLast ? 'Done. All files saved below.' : recvMeta.name + ' saved. Receiving the next file…');
       buildDownload('recv-list', recvChunks, recvMeta, false);
-      logFile('received', 'inet', recvMeta, true);
       recvChunks = [];
       recvMeta = null;
       recvSize = 0;
@@ -2348,8 +2384,10 @@ function flushPendingTexts(activeConn) {
 // ============================================================
 // RECENT TRANSFERS LOG
 // ============================================================
-function logFile(dir, mode, file, ok) {
-  Recent.add({ dir, mode, ok, kind: 'file', name: file.name, size: file.size });
+function logFile(dir, mode, file, ok, blob) {
+  // Received files pass their blob, sent files are the blob.
+  const data = blob || (file instanceof File ? file : null);
+  return Recent.add({ dir, mode, ok, kind: 'file', name: file.name, size: file.size }, data, fileHandles.get(file));
 }
 
 // Only the length of a message is saved, never the message.
@@ -2435,7 +2473,40 @@ function onDrop(e, mode) {
   e.preventDefault();
   const zoneId = mode === 'inet' ? 'dropzone' : 'local-dropzone';
   document.getElementById(zoneId).classList.remove('drag');
-  if (e.dataTransfer.files && e.dataTransfer.files.length) onFileSelect(e.dataTransfer.files, mode);
+  // Handles must be asked for during the drop event. Items and files are in the same order.
+  const files = Array.from(e.dataTransfer.files || []);
+  Array.from(e.dataTransfer.items || []).filter(i => i.kind === 'file').forEach((item, i) => {
+    if (!item.getAsFileSystemHandle || !files[i]) return;
+    item.getAsFileSystemHandle().then(h => {
+      if (h && h.kind === 'file') fileHandles.set(files[i], h);
+    }).catch(() => {});
+  });
+  if (files.length) onFileSelect(e.dataTransfer.files, mode);
+}
+
+// Chrome and Edge: use the picker that also returns a handle. Others keep the normal file input.
+function bindFilePickers() {
+  if (!window.showOpenFilePicker) return;
+  [['file-input', 'inet'], ['file-input-more', 'inet'], ['local-file-input', 'local'], ['local-file-input-more', 'local']].forEach(([id, mode]) => {
+    document.getElementById(id).addEventListener('click', async e => {
+      e.preventDefault();
+      let files;
+      try {
+        const picked = await window.showOpenFilePicker({ multiple: true });
+        files = await Promise.all(picked.map(async h => {
+          const file = await h.getFile();
+          fileHandles.set(file, h);
+          return file;
+        }));
+      } catch (err) {
+        if (err.name !== 'AbortError') {
+          showStatus(mode === 'inet' ? 'send-status' : 'local-send-status', 'err', 'Could not read that file. Try again or drag it here.');
+        }
+        return;
+      }
+      onFileSelect(files, mode);
+    });
+  });
 }
 
 function onFileSelect(fileList, mode) {
@@ -2770,7 +2841,8 @@ function buildDownload(listId, chunks, meta, isLocal) {
   activeObjectUrls.push(url);
 
   const store = isLocal ? receivedFilesLocal : receivedFilesInet;
-  store.push({ name: meta.name || 'file', blob });
+  const id = logFile('received', isLocal ? 'local' : 'inet', meta, true, blob);
+  store.push({ name: meta.name || 'file', blob, id });
   updateZipBar(isLocal);
 
   const list = document.getElementById(listId);
@@ -2783,7 +2855,44 @@ function buildDownload(listId, chunks, meta, isLocal) {
       '<div class="recv-size">' + fmtSize(blob.size) + '</div>' +
     '</div>' +
     '<a class="btn-download' + (isLocal ? ' local' : '') + '" href="' + url + '" download="' + escHtml(meta.name) + '">Save file</a>';
+  item.querySelector('.btn-download').addEventListener('click', e => {
+    e.preventDefault();
+    saveBlob(() => blob, meta.name || 'file', [id]);
+  });
   list.appendChild(item);
+}
+
+// Save to disk and tell the Recent list where it went.
+// Chrome and Edge ask for a folder, which lets Recent find the file later. Others do a normal download.
+// getBlob may be async. The save window must open first, while the click still counts.
+async function saveBlob(getBlob, name, ids) {
+  let handle = null;
+  if (window.showSaveFilePicker) {
+    try {
+      handle = await window.showSaveFilePicker({ suggestedName: name, startIn: 'downloads' });
+    } catch (e) {
+      if (e.name === 'AbortError') return; // the visitor pressed Cancel
+    }
+  }
+  const blob = await getBlob();
+  if (handle) {
+    try {
+      const out = await handle.createWritable();
+      await out.write(blob);
+      await out.close();
+      Recent.markSaved(ids, handle.name, handle);
+      return;
+    } catch (e) { /* no permission or disk problem: use a normal download */ }
+  }
+  const url = URL.createObjectURL(blob);
+  activeObjectUrls.push(url);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  Recent.markSaved(ids, name, null);
 }
 
 function revokeAllObjectUrls() {
@@ -2924,15 +3033,7 @@ async function downloadAllZip(isLocal) {
   const orig = btn ? btn.textContent : '';
   if (btn) { btn.disabled = true; btn.textContent = 'Bundling…'; }
   try {
-    const zipBlob = await buildZipBlob(store);
-    const url = URL.createObjectURL(zipBlob);
-    activeObjectUrls.push(url);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'coffeeshare-files.zip';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
+    await saveBlob(() => buildZipBlob(store), 'coffeeshare-files.zip', store.map(f => f.id));
   } finally {
     if (btn) { btn.disabled = false; btn.textContent = orig; }
   }
@@ -3116,7 +3217,6 @@ function handleLocalParam(channelId) {
       const isLast = !(typeof rMeta.count === 'number') || rMeta.index >= rMeta.count - 1;
       showStatus('local-recv-status', 'local-ok', isLast ? 'Done. Tap Save file to download.' : rMeta.name + ' ready. Receiving the next file…');
       buildDownload('local-recv-list', rChunks, rMeta, true);
-      logFile('received', 'local', rMeta, true);
       rChunks = [];
       rMeta = null;
       rSize = 0;
@@ -3304,6 +3404,7 @@ function boot() {
   bindEnterShortcuts();
   initLocalIP();
   bindRovingFocus();
+  bindFilePickers();
   Recent.init();
   updateSubPanels();
   initPeer();

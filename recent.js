@@ -1,6 +1,8 @@
 // Recent transfers: a log kept in this browser only.
 // Saves name, size, time, direction and result. Never saves file data or message text.
-// Uses fmtSize, fileTypeIcon and ICON_X from index.html.
+// Where the browser allows it (Chrome, Edge), it also keeps a file handle: a pointer to the
+// file on disk, not a copy, so the Find button can open the right folder later.
+// Uses fmtSize, fileTypeIcon, ICON_X, saveBlob and fallbackCopy from index.html.
 const Recent = (() => {
   const KEY = 'coffeeshare-recent';
   const MAX = 100;
@@ -13,6 +15,14 @@ const Recent = (() => {
   let memory = [];        // used when the browser blocks storage
   let filter = 'all';     // 'all' | 'sent' | 'received'
   let removed = [];       // last removal, kept so it can be undone
+
+  let openId = null;      // row whose Find panel is open
+  let note = '';          // result message inside that panel
+  let handles = new Map(); // id -> FileSystemFileHandle, mirrored in IndexedDB
+  const live = new Map();  // id -> File or Blob, only while this tab is open
+
+  // A blob page runs with this site's rights, so only open types that cannot run scripts.
+  const SAFE_TO_OPEN = /^(image\/(png|jpeg|gif|webp|avif|bmp)|video\/[\w.+-]+|audio\/[\w.+-]+|application\/pdf|text\/plain)$/;
 
   const $ = (id) => document.getElementById(id);
 
@@ -31,10 +41,62 @@ const Recent = (() => {
     render();
   }
 
+  // ---------- file handles (IndexedDB, because localStorage cannot hold them)
+  function withStore(mode, run) {
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open('coffeeshare', 1);
+      req.onupgradeneeded = () => req.result.createObjectStore('handles');
+      req.onerror = () => reject(req.error);
+      req.onsuccess = () => {
+        const db = req.result;
+        const tx = db.transaction('handles', mode);
+        const result = run(tx.objectStore('handles'));
+        tx.oncomplete = () => { db.close(); resolve(result); };
+        tx.onabort = tx.onerror = () => { db.close(); reject(tx.error); };
+      };
+    });
+  }
+
+  async function loadHandles() {
+    try {
+      const found = new Map();
+      await withStore('readonly', (store) => {
+        store.openCursor().onsuccess = (e) => {
+          const cur = e.target.result;
+          if (cur) { found.set(cur.key, cur.value); cur.continue(); }
+        };
+      });
+      // Forget handles whose row is gone. Rows that can still be undone are kept.
+      const keep = new Set(load().concat(removed).map((t) => t.id));
+      const stale = [...found.keys()].filter((id) => !keep.has(id));
+      if (stale.length) {
+        await withStore('readwrite', (store) => stale.forEach((id) => store.delete(id)));
+        stale.forEach((id) => found.delete(id));
+      }
+      handles = found;
+      render();
+    } catch (e) { /* storage blocked: Find still shows the plain help text */ }
+  }
+
+  function setHandle(id, handle) {
+    handles.set(id, handle);
+    withStore('readwrite', (store) => store.put(handle, id)).catch(() => {});
+  }
+
+  // Called after a received file (or a zip holding it) was saved. handle is null for a normal download.
+  function markSaved(ids, name, handle) {
+    if (handle) ids.forEach((id) => setHandle(id, handle));
+    save(load().map((t) => (ids.includes(t.id) ? { ...t, savedAs: name } : t)));
+  }
+
   // entry: { dir: 'sent'|'received', kind: 'file'|'text'|'link', name, size, mode: 'inet'|'local', ok }
-  function add(entry) {
+  // blob and handle are optional and are never written to the list itself.
+  function add(entry, blob, handle) {
     const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    if (blob) live.set(id, blob);
     save([{ id, at: Date.now(), ...entry }, ...load()]);
+    if (handle) setHandle(id, handle);
+    return id;
   }
 
   function remove(ids) {
@@ -90,27 +152,139 @@ const Recent = (() => {
     title.title = name;
     if (isFile) title.translate = false;
 
+    const when = new Date(t.at);
+    const time = el('time', '', new Intl.DateTimeFormat(undefined, { timeStyle: 'short' }).format(when));
+    time.dateTime = when.toISOString();
+
     const meta = el('div', 'recent-meta');
     const size = isFile ? fmtSize(t.size) : t.size + (t.size === 1 ? ' char' : ' chars');
     const verb = t.dir === 'sent' ? 'Sent' : 'Received';
     meta.append(
       t.ok ? verb : el('span', 'recent-stopped', t.dir === 'sent' ? 'Send stopped' : 'Receive stopped'),
-      ' · ' + size + ' · ' + (t.mode === 'local' ? 'Local' : 'Internet')
+      ' · ' + size + ' · ' + (t.mode === 'local' ? 'Local' : 'Internet') + ' · ',
+      time
     );
     info.append(title, meta);
 
-    const when = new Date(t.at);
-    const time = el('time', 'recent-time', new Intl.DateTimeFormat(undefined, { timeStyle: 'short' }).format(when));
-    time.dateTime = when.toISOString();
-
     const del = el('button', 'file-remove');
     del.type = 'button';
+    del.dataset.key = 'del-' + t.id;
     del.innerHTML = ICON_X;
     del.setAttribute('aria-label', 'Remove ' + name + ' from history');
     del.onclick = () => remove([t.id]);
 
-    li.append(icon, info, time, del);
+    li.append(icon, info);
+    // A stopped download left no file behind, so there is nothing to find.
+    if (isFile && (t.ok || t.dir === 'sent')) {
+      const isOpen = openId === t.id;
+      const find = button('Find', 'find-' + t.id, () => {
+        openId = isOpen ? null : t.id;
+        note = '';
+        render();
+      });
+      find.setAttribute('aria-expanded', String(isOpen));
+      find.setAttribute('aria-label', 'Find ' + name);
+      li.append(find, del);
+      if (isOpen) li.append(findPanel(t, name));
+    } else {
+      li.append(del);
+    }
     return li;
+  }
+
+  function button(label, key, onClick) {
+    const btn = el('button', 'btn-find', label);
+    btn.type = 'button';
+    btn.dataset.key = key;
+    btn.onclick = onClick;
+    return btn;
+  }
+
+  function say(text) {
+    note = text;
+    render();
+  }
+
+  function helpText(t, handle, blob) {
+    if (t.dir === 'sent') {
+      return handle
+        ? 'This is the file you picked on this device.'
+        : 'This browser does not tell us which folder you picked it from. Copy the name and search for it on your device.';
+    }
+    if (t.savedAs) {
+      const where = t.savedAs === t.name ? 'Saved' : 'Saved as “' + t.savedAs + '”';
+      return handle
+        ? where + ' in the folder you chose.'
+        : where + ' by your browser, usually in the Downloads folder.';
+    }
+    if (blob) return 'You have not saved this file yet. Save it before you close this tab.';
+    return 'We have no record of this file being saved. If you did save it, look in your Downloads folder. If not, ask the sender to send it again.';
+  }
+
+  function findPanel(t, name) {
+    const handle = handles.get(t.id);
+    const blob = live.get(t.id);
+    const searchName = t.savedAs || name;
+    const panel = el('div', 'recent-find');
+    const actions = el('div', 'recent-find-actions');
+    const canShow = handle && window.showOpenFilePicker;
+    panel.append(el('p', '', helpText(t, handle, blob)));
+
+    if (canShow) {
+      actions.append(button('Show folder', 'show-' + t.id, async () => {
+        try {
+          await window.showOpenFilePicker({ startIn: handle });
+        } catch (e) {
+          if (e.name !== 'AbortError') say('Could not open the folder. The file may have been moved or deleted.');
+        }
+      }));
+    }
+    if (blob && t.dir === 'received') {
+      actions.append(button(t.savedAs ? 'Save again' : 'Save file', 'save-' + t.id, () => saveBlob(() => blob, name, [t.id])));
+    }
+    // A handle can point to a zip, which cannot be opened here. openFile checks the type.
+    if (blob ? SAFE_TO_OPEN.test(blob.type) : (handle && handle.name === name)) {
+      actions.append(button('Open', 'open-' + t.id, () => openFile(handle, blob)));
+    }
+    actions.append(button('Copy name', 'copy-' + t.id, () => {
+      const done = () => say('Name copied.');
+      if (navigator.clipboard) navigator.clipboard.writeText(searchName).then(done, () => fallbackCopy(searchName, done));
+      else fallbackCopy(searchName, done);
+    }));
+
+    if (canShow) panel.append(el('p', 'recent-find-tip', 'Show folder opens a file window at the right place. Close it when you are done.'));
+    const status = el('p', 'recent-find-note', note);
+    status.setAttribute('role', 'status');
+    status.hidden = !note;
+    panel.append(actions, status);
+    return panel;
+  }
+
+  async function openFile(handle, blob) {
+    let file = blob;
+    if (!file) {
+      try {
+        if (await handle.requestPermission({ mode: 'read' }) !== 'granted') {
+          say('Permission was not given, so the file was not opened.');
+          return;
+        }
+        file = await handle.getFile();
+      } catch (e) {
+        say('File not found. It may have been moved, renamed or deleted.');
+        return;
+      }
+    }
+    if (!SAFE_TO_OPEN.test(file.type)) {
+      say('This type of file cannot be opened in the browser. Use Show folder and open it from there.');
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    const a = document.createElement('a');
+    a.href = url;
+    a.target = '_blank';
+    a.rel = 'noopener';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
   }
 
   function render() {
@@ -134,6 +308,7 @@ const Recent = (() => {
       : '';
 
     const groups = $('recent-groups');
+    const focused = groups.contains(document.activeElement) ? document.activeElement.dataset.key : null;
     groups.textContent = '';
     let label = null;
     let ul = null;
@@ -148,12 +323,18 @@ const Recent = (() => {
       }
       ul.append(row(t));
     });
+    // Rows are rebuilt, so put keyboard focus back where it was.
+    const again = focused && groups.querySelector('[data-key="' + focused + '"]');
+    if (again) again.focus();
   }
 
   // Called each time the Recent tab opens.
   function open() {
     removed = [];
+    openId = null;
+    note = '';
     render();
+    loadHandles();
   }
 
   function init() {
@@ -164,10 +345,11 @@ const Recent = (() => {
     $('recent-undo').addEventListener('click', undo);
     // Another tab added or removed something.
     window.addEventListener('storage', (e) => {
-      if (e.key === KEY || e.key === null) render();
+      if (e.key === KEY || e.key === null) { render(); loadHandles(); }
     });
     render();
+    loadHandles();
   }
 
-  return { add, open, init };
+  return { add, markSaved, open, init };
 })();
