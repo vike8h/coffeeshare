@@ -420,7 +420,7 @@ function renderReceiveQr(pid) {
   qrCanvas.innerHTML = '';
   new QRCode(qrCanvas, {
     text: link, width: 156, height: 156,
-    colorDark: '#171717', colorLight: '#ffffff',
+    colorDark: '#111927', colorLight: '#ffffff',
     correctLevel: QRCode.CorrectLevel.H
   });
   const qrImg = qrCanvas.querySelector('img');
@@ -586,7 +586,7 @@ function buildTextCard(listId, text, isLocal) {
   if (!list) return;
   const safeUrl = extractSafeHttpUrl(text);
   const item = document.createElement('div');
-  item.className = 'text-recv-item' + (isLocal ? ' local-recv' : '');
+  item.className = 'text-recv-item';
 
   const body = document.createElement('div');
   body.className = 'text-recv-body' + (safeUrl ? ' is-url' : '');
@@ -604,7 +604,7 @@ function buildTextCard(listId, text, isLocal) {
 
   if (safeUrl) {
     const openLink = document.createElement('a');
-    openLink.className = 'btn-download' + (isLocal ? ' local' : '');
+    openLink.className = 'btn-download';
     openLink.href = safeUrl;
     openLink.target = '_blank';
     openLink.rel = 'noopener noreferrer';
@@ -613,7 +613,7 @@ function buildTextCard(listId, text, isLocal) {
   }
 
   const copyBtn = document.createElement('button');
-  copyBtn.className = 'btn-copy' + (isLocal ? ' local-copy' : '');
+  copyBtn.className = 'btn-copy';
   copyBtn.type = 'button';
   copyBtn.textContent = 'Copy';
   copyBtn.onclick = () => {
@@ -772,7 +772,7 @@ function revealShareBlock(id) {
   qrCanvas.innerHTML = '';
   new QRCode(qrCanvas, {
     text: link, width: 172, height: 172,
-    colorDark: '#171717', colorLight: '#ffffff',
+    colorDark: '#111927', colorLight: '#ffffff',
     correctLevel: QRCode.CorrectLevel.H
   });
   const qrImg = qrCanvas.querySelector('img');
@@ -1023,14 +1023,14 @@ function buildDownload(listId, chunks, meta, isLocal) {
 
   const list = document.getElementById(listId);
   const item = document.createElement('div');
-  item.className = 'recv-item' + (isLocal ? ' local-recv' : '');
+  item.className = 'recv-item';
   item.innerHTML =
     '<span class="recv-icon">' + fileTypeIcon(meta.name) + '</span>' +
     '<div class="recv-meta">' +
       '<div class="recv-name">' + escHtml(meta.name) + '</div>' +
       '<div class="recv-size">' + fmtSize(blob.size) + '</div>' +
     '</div>' +
-    '<a class="btn-download' + (isLocal ? ' local' : '') + '" href="' + url + '" download="' + escHtml(meta.name) + '">Save file</a>';
+    '<a class="btn-download" href="' + url + '" download="' + escHtml(meta.name) + '">Save file</a>';
   item.querySelector('.btn-download').addEventListener('click', e => {
     e.preventDefault();
     saveBlob(() => blob, meta.name || 'file', [id]);
