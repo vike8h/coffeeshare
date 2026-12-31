@@ -6,8 +6,8 @@
     // Entrance: header, then page blocks one by one, then footer.
     // Panels on the home page already have a CSS animation, so only their card is moved here.
     const blocks = gsap.utils.toArray(
-      'body > header, main > :not(.panel), main .hero-headline, main .hero-sub, #sub-inet-send > .card, body > .site-footer'
-    ).filter((el) => !el.classList.contains('hero'));
+      'body > header, main > :not(.panel), main .hero, #sub-inet-send > .card, body > .site-footer'
+    );
 
     // CSS transitions on the same elements would fight the tween, so pause them meanwhile.
     gsap.set(blocks, { transition: 'none' });
@@ -20,8 +20,8 @@
       clearProps: 'opacity,transform,translate,rotate,scale,transition',
     });
 
-    // Rising steam on the coffee cup logo.
-    const steam = gsap.utils.toArray('.wordmark path[stroke]');
+    // Rising steam on the coffee cups.
+    const steam = gsap.utils.toArray('.wordmark path[stroke], .hero-cup .steam');
     if (steam.length) {
       gsap.to(steam, {
         y: -1.5,
