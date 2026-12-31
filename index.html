@@ -1296,6 +1296,7 @@ input::placeholder { color: var(--faint); }
   .site-footer { max-width: 620px; margin-top: 8px; }
 }
 </style>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js"></script>
 </head>
 <body>
 
@@ -1646,7 +1647,7 @@ input::placeholder { color: var(--faint); }
     <a href="privacy.html">Privacy</a>
     <a href="terms.html">Terms</a>
   </nav>
-  <p class="site-footer-copy">CoffeeShare · built by <a href="https://t.me/vike8h" target="_blank" rel="noopener">Vikesh</a></p>
+  <p class="site-footer-copy">CoffeeShare · built by <a href="https://t.me/vike8h" target="_blank" rel="noopener">Vikesh</a> · <a href="https://github.com/vike8h/coffeeshare" target="_blank" rel="noopener">GitHub</a></p>
 </footer>
 
 <script>
@@ -1688,38 +1689,11 @@ const CHUNK = 64 * 1024;
 const MAX_BUFFERED = 4 * 1024 * 1024;
 const LOW_BUFFERED = 1 * 1024 * 1024;
 
-const FALLBACK_ICE = [
+const ICE_SERVERS = [
   { urls: 'stun:stun.cloudflare.com:3478' },
   { urls: 'stun:stun.l.google.com:19302' },
   { urls: 'stun:stun1.l.google.com:19302' }
 ];
-let cachedIceServers = FALLBACK_ICE;
-
-// ============================================================
-// ICE / TURN DISCOVERY
-// ============================================================
-async function fetchIceServers() {
-  if (typeof fetch !== 'function') return cachedIceServers;
-  const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-  const timer = ctrl ? setTimeout(() => ctrl.abort(), 2500) : null;
-  try {
-    const res = await fetch('/api/ice', {
-      cache: 'no-store',
-      signal: ctrl ? ctrl.signal : undefined
-    });
-    if (res.ok) {
-      const data = await res.json();
-      if (Array.isArray(data && data.iceServers) && data.iceServers.length) {
-        cachedIceServers = data.iceServers;
-      }
-    }
-  } catch (e) {
-    // Graceful fallback to public STUN when offline / static local server
-  } finally {
-    if (timer) clearTimeout(timer);
-  }
-  return cachedIceServers;
-}
 
 function generateShortId() {
   const alphabet = 'abcdefghjkmnpqrstuvwxyz23456789';
@@ -1840,7 +1814,7 @@ function restartPeer() {
 }
 
 // ============================================================
-// PEER (INTERNET — WITH CLOUDFLARE TURN)
+// PEER (INTERNET)
 // ============================================================
 function handlePeerError(e) {
   const isRecv = currentDir === 'recv' && currentMode === 'inet';
@@ -1872,7 +1846,7 @@ function createPeerInstance(id) {
   const opts = {
     debug: 0,
     config: {
-      iceServers: cachedIceServers,
+      iceServers: ICE_SERVERS,
       iceCandidatePoolSize: 4
     }
   };
@@ -3080,16 +3054,16 @@ function escHtml(s) {
 // ============================================================
 // BOOT
 // ============================================================
-async function boot() {
+function boot() {
   bindEnterShortcuts();
   initLocalIP();
   updateSubPanels();
-  await fetchIceServers();
   initPeer();
   checkUrlParams();
 }
 
 boot();
 </script>
+<script src="animations.js"></script>
 </body>
 </html>
