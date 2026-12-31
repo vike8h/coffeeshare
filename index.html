@@ -1295,6 +1295,16 @@ input::placeholder { color: var(--faint); }
   }
   .site-footer { max-width: 620px; margin-top: 8px; }
 }
+
+.recent { background: #fff; border: 1px solid var(--hairline); border-radius: var(--radius-md); padding: 14px 16px; }
+.recent[hidden] { display: none; }
+.recent-head { display: flex; align-items: center; justify-content: space-between; }
+.recent-clear { background: none; border: 0; color: var(--link); font: inherit; font-size: 12px; cursor: pointer; padding: 4px; }
+.recent ul { list-style: none; }
+.recent li { display: flex; flex-direction: column; gap: 2px; padding: 8px 0; border-top: 1px solid var(--hairline); }
+.recent-name { font-size: 13px; overflow-wrap: anywhere; }
+.recent-meta, .recent-note { font-size: 11px; color: var(--mute); }
+.recent-note { padding-top: 8px; border-top: 1px solid var(--hairline); }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js"></script>
 </head>
@@ -1636,6 +1646,16 @@ input::placeholder { color: var(--faint); }
 
   </div>
 
+  <!-- RECENT TRANSFERS -->
+  <section class="recent" id="recent" aria-label="Recent transfers" hidden>
+    <div class="recent-head">
+      <span class="section-label">Recent Transfers</span>
+      <button class="recent-clear" type="button" onclick="recentClear()">Clear</button>
+    </div>
+    <ul id="recent-list"></ul>
+    <p class="recent-note">Saved only in this browser. Files themselves are not stored.</p>
+  </section>
+
 </main>
 
 <footer class="site-footer">
@@ -1650,6 +1670,7 @@ input::placeholder { color: var(--faint); }
   <p class="site-footer-copy">CoffeeShare · built by <a href="https://t.me/vike8h" target="_blank" rel="noopener">Vikesh</a> · <a href="https://github.com/vike8h/coffeeshare" target="_blank" rel="noopener">GitHub</a></p>
 </footer>
 
+<script src="recent.js"></script>
 <script>
 'use strict';
 
@@ -2469,6 +2490,7 @@ async function sendFilesLoop(files, activeConn, runId) {
 
       if (isCancelled()) return;
       activeConn.send({ type: 'done' });
+      recentAdd('sent', file.name, total);
       setTunnel('send', 100, '');
     }
 
@@ -2538,6 +2560,7 @@ function buildDownload(listId, chunks, meta, isLocal) {
   const store = isLocal ? receivedFilesLocal : receivedFilesInet;
   store.push({ name: meta.name || 'file', blob });
   updateZipBar(isLocal);
+  recentAdd('received', meta.name || 'file', blob.size);
 
   const list = document.getElementById(listId);
   const item = document.createElement('div');
@@ -2788,6 +2811,7 @@ async function sendLocalFilesLoop(files, bc, runId) {
 
       if (isCancelled()) return;
       bc.postMessage({ type: 'done' });
+      recentAdd('sent', file.name, total);
       setTunnel('local-send', 100, '');
     }
 
