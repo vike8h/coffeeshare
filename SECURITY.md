@@ -1,6 +1,6 @@
 # Security
 
-Please report security problems in private: open the repository's **Security** tab and choose **Report a vulnerability**. Do not open a public issue.
+Please report security problems in private: open the repository's **Security** tab and choose **Report a vulnerability**. If you do not see that button, use the [contact page](https://coffeeshare.pages.dev/contact). Do not open a public issue.
 
 Tell us what an attacker could do, the steps to repeat it, and the browser you used.
 
