@@ -19,7 +19,9 @@ jobs:
       - uses: actions/checkout@v6
 
       - name: Collect site files
-        run: rsync -a --exclude='/.git' --exclude='/.github' --exclude='/dist' --exclude='/README.md' ./ dist/
+        run: |
+          mkdir dist
+          tar --exclude=./.git --exclude=./.github --exclude=./dist --exclude=./README.md -cf - . | tar -xf - -C dist
 
       - name: Deploy
         uses: cloudflare/wrangler-action@v4
