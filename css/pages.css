@@ -24,19 +24,17 @@ button, a, input {
   background: var(--canvas-elevated);
   text-decoration: none;
   padding: 7px 14px;
-  border: 1px solid var(--hairline);
   border-radius: var(--radius-pill);
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  transition: border-color 0.15s, color 0.15s, transform 0.15s;
+  transition: background-color 0.15s, color 0.15s;
   white-space: nowrap;
 }
 
 .btn-back:hover {
-  border-color: var(--ink);
+  background: var(--well);
   color: var(--ink);
-  transform: translateY(-1px);
 }
 
 /* ============================================================
@@ -56,26 +54,13 @@ main {
   margin-bottom: 28px;
 }
 
-.hero-glow {
-  position: absolute;
-  top: -36px;
-  left: -20px;
-  width: 220px;
-  height: 140px;
-  background: var(--grad-mesh);
-  opacity: 0.14;
-  filter: blur(36px);
-  z-index: -1;
-  pointer-events: none;
-}
-
 .eyebrow {
   font-family: var(--mono);
   font-size: 11px;
   font-weight: 500;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--link);
+  color: var(--link-deep);
   margin-bottom: 10px;
 }
 
@@ -124,18 +109,17 @@ ul, ol { margin: 0 0 14px 20px; }
 li { font-size: 14px; line-height: 1.7; color: var(--body-c); margin-bottom: 6px; }
 
 a.inline {
-  color: var(--link);
+  color: var(--link-deep);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
-a.inline:hover { color: var(--link-deep); }
+a.inline:hover { color: var(--ink); }
 
 /* ============================================================
    CARDS & ROWS
    ============================================================ */
 .card {
   background: var(--canvas-elevated);
-  border: 1px solid var(--hairline);
   border-radius: var(--radius-md);
   padding: 16px 18px;
   margin-bottom: 12px;
@@ -163,18 +147,15 @@ a.inline:hover { color: var(--link-deep); }
   justify-content: space-between;
   gap: 12px;
   background: var(--canvas-elevated);
-  border: 1px solid var(--hairline);
   border-radius: var(--radius-md);
   padding: 16px 18px;
   margin-bottom: 12px;
   text-decoration: none;
-  transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s;
+  transition: background-color 0.15s;
 }
 
 .contact-row:hover {
-  border-color: var(--ink);
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+  background: var(--link-soft);
 }
 
 .contact-label {
@@ -213,7 +194,7 @@ a.inline:hover { color: var(--link-deep); }
   align-items: center;
   justify-content: center;
   gap: 8px;
-  background: var(--ink);
+  background: var(--link);
   color: var(--on-primary);
   border: none;
   font-family: var(--body);
@@ -224,12 +205,11 @@ a.inline:hover { color: var(--link-deep); }
   text-decoration: none;
   cursor: pointer;
   margin-top: 12px;
-  transition: filter 0.15s, transform 0.15s;
+  transition: background-color 0.15s;
 }
 
 .btn-primary:hover {
-  filter: brightness(1.2);
-  transform: translateY(-1px);
+  background: var(--link-deep);
 }
 
 /* ============================================================
@@ -248,7 +228,6 @@ a.inline:hover { color: var(--link-deep); }
 
 .reason-card {
   background: var(--canvas-elevated);
-  border: 1px solid var(--hairline);
   border-radius: var(--radius-md);
   padding: 16px;
 }
@@ -284,7 +263,6 @@ a.inline:hover { color: var(--link-deep); }
 
 .support-card {
   background: var(--canvas-elevated);
-  border: 1px solid var(--hairline);
   border-radius: var(--radius-md);
   padding: 20px;
   display: flex;
@@ -298,7 +276,7 @@ a.inline:hover { color: var(--link-deep); }
   align-items: center;
   justify-content: center;
   gap: 8px;
-  background: var(--ink);
+  background: var(--link);
   color: var(--on-primary);
   font-family: var(--body);
   font-size: 14px;
@@ -306,12 +284,11 @@ a.inline:hover { color: var(--link-deep); }
   padding: 12px 18px;
   border-radius: var(--radius-pill);
   text-decoration: none;
-  transition: filter 0.15s, transform 0.15s;
+  transition: background-color 0.15s;
 }
 
 .btn-bmc:hover {
-  filter: brightness(1.2);
-  transform: translateY(-1px);
+  background: var(--link-deep);
 }
 
 .goal-block {
@@ -353,7 +330,7 @@ a.inline:hover { color: var(--link-deep); }
   height: 100%;
   width: 0%;
   border-radius: var(--radius-pill);
-  background: var(--grad-mesh);
+  background: var(--link);
   transition: width 0.8s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -374,24 +351,23 @@ a.inline:hover { color: var(--link-deep); }
 
 .amount-btn {
   padding: 10px 8px;
-  border: 1.5px solid var(--hairline);
+  border: none;
   border-radius: var(--radius-sm);
-  background: var(--canvas);
+  background: var(--hairline-soft);
   color: var(--body-c);
   font-family: var(--mono);
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
-  transition: border-color 0.15s, color 0.15s, background 0.15s;
+  transition: background-color 0.15s, color 0.15s;
 }
 
 .amount-btn:hover {
-  border-color: var(--ink);
+  background: var(--link-soft);
   color: var(--ink);
 }
 
 .amount-btn.sel {
-  border-color: var(--link);
   background: var(--link-soft);
   color: var(--link-deep);
 }
@@ -399,8 +375,8 @@ a.inline:hover { color: var(--link-deep); }
 .custom-amt-input {
   width: 100%;
   padding: 10px 12px;
-  background: var(--canvas);
-  border: 1.5px solid var(--hairline);
+  background: var(--canvas-elevated);
+  border: 1px solid var(--control-border);
   border-radius: var(--radius-sm);
   color: var(--ink);
   font-family: var(--mono);
@@ -430,8 +406,7 @@ a.inline:hover { color: var(--link-deep); }
   font-family: var(--mono);
   font-size: 13px;
   color: var(--ink);
-  background: var(--canvas);
-  border: 1px solid var(--hairline);
+  background: var(--hairline-soft);
   border-radius: var(--radius-sm);
   padding: 10px 12px;
   text-align: center;
@@ -440,21 +415,21 @@ a.inline:hover { color: var(--link-deep); }
 
 .btn-copy-upi {
   padding: 10px 14px;
-  border: 1px solid var(--hairline);
+  border: none;
   border-radius: var(--radius-sm);
-  background: var(--canvas-elevated);
-  color: var(--body-c);
+  background: var(--link-soft);
+  color: var(--link-deep);
   font-family: var(--body);
   font-size: 12.5px;
   font-weight: 500;
   cursor: pointer;
-  transition: border-color 0.15s, color 0.15s;
+  transition: background-color 0.15s, color 0.15s;
   white-space: nowrap;
 }
 
 .btn-copy-upi:hover {
-  border-color: var(--ink);
-  color: var(--ink);
+  background: var(--link);
+  color: var(--on-primary);
 }
 
 .btn-upi {
@@ -464,21 +439,20 @@ a.inline:hover { color: var(--link-deep); }
   justify-content: center;
   gap: 8px;
   padding: 11px 16px;
-  border: 1px solid var(--link);
+  border: none;
   border-radius: var(--radius-pill);
-  background: var(--link);
-  color: var(--on-primary);
+  background: var(--link-soft);
+  color: var(--link-deep);
   font-family: var(--body);
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
-  transition: background 0.15s, border-color 0.15s, transform 0.15s;
+  transition: background-color 0.15s, color 0.15s;
 }
 
 .btn-upi:hover {
-  background: var(--link-deep);
-  border-color: var(--link-deep);
-  transform: translateY(-1px);
+  background: var(--link);
+  color: var(--on-primary);
 }
 
 .upi-note {
@@ -499,7 +473,7 @@ a.inline:hover { color: var(--link-deep); }
 
 .site-footer-nav a:hover,
 .site-footer-nav a[aria-current="page"] {
-  color: var(--link);
+  color: var(--link-deep);
 }
 
 /* ============================================================
@@ -508,7 +482,6 @@ a.inline:hover { color: var(--link-deep); }
 @media (max-width: 480px) {
   header { padding: 0 16px; }
   main { padding: 24px 14px 48px; }
-  .hero-glow { left: -10px; }
   .amount-grid { grid-template-columns: repeat(2, 1fr); }
 }
 

@@ -7,7 +7,7 @@
 <meta name="description" content="Send any file straight from your device to theirs. No sign up, no storage, no cloud middleman holding your stuff hostage. Just a link or a QR code and it's gone when the tab closes.">
 <meta name="keywords" content="coffeeshare, send files, file transfer, peer to peer, p2p file share, no upload, local wifi transfer, private file sharing, airdrop alternative">
 <meta name="author" content="CoffeeShare">
-<meta name="theme-color" content="#fafafa">
+<meta name="theme-color" content="#f1f4f9">
 <script src="js/theme.js"></script>
 <link rel="canonical" href="https://coffeeshare.pages.dev/">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -39,8 +39,8 @@
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <path d="M17 8h1a4 4 0 1 1 0 8h-1"/>
       <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/>
-      <path d="M6 1c0 1-1.2 1-1.2 2S6 4 6 5" stroke="#0070f3"/>
-      <path d="M10 1c0 1-1.2 1-1.2 2S10 4 10 5" stroke="#0070f3"/>
+      <path d="M6 1c0 1-1.2 1-1.2 2S6 4 6 5" stroke="var(--link)"/>
+      <path d="M10 1c0 1-1.2 1-1.2 2S10 4 10 5" stroke="var(--link)"/>
     </svg>
     <span class="wordmark-text" translate="no">CoffeeShare</span>
   </span>
@@ -61,8 +61,7 @@
 
   <!-- HERO -->
   <div class="hero">
-    <div class="hero-glow" aria-hidden="true"></div>
-    <h1 class="hero-headline">Send files.<br><span class="accent">On the house.</span></h1>
+    <h1 class="hero-headline">Send files.<br>On the house<span class="accent">.</span></h1>
     <p class="hero-sub">Pick a file. Share the link or QR. The receiver downloads directly from your device. Nothing is stored, nothing is billed.</p>
   </div>
 
@@ -212,7 +211,7 @@
 
           <div id="local-files-wrap" style="display:flex;flex-direction:column;gap:12px;">
             <!-- Drop zone -->
-            <div class="dropzone local-dz" id="local-dropzone" ondragover="onDrag(event,'local-dropzone',true)" ondragleave="onDrag(event,'local-dropzone',false)" ondrop="onDrop(event,'local')">
+            <div class="dropzone" id="local-dropzone" ondragover="onDrag(event,'local-dropzone',true)" ondragleave="onDrag(event,'local-dropzone',false)" ondrop="onDrop(event,'local')">
               <input type="file" id="local-file-input" multiple onchange="onFileSelect(this.files,'local')" aria-label="Choose files to send locally">
               <div class="dz-icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="M3.3 7 12 12l8.7-5"/><path d="M12 22V12"/></svg></div>
               <div class="dz-cta" aria-hidden="true">Choose files</div>
@@ -250,15 +249,15 @@
             </button>
             <div class="local-divider-text">or share this link to another tab manually</div>
             <div class="link-row">
-              <span class="link-text local" id="local-share-link"></span>
-              <button class="btn-copy local-copy" id="copy-local-btn" onclick="copyText('local-share-link','copy-local-btn')">Copy Link</button>
+              <span class="link-text" id="local-share-link"></span>
+              <button class="btn-copy" id="copy-local-btn" onclick="copyText('local-share-link','copy-local-btn')">Copy Link</button>
             </div>
           </div>
 
         </div>
 
         <div class="tunnel" id="local-send-tunnel" aria-hidden="true">
-          <div class="tunnel-fill local" id="local-send-fill"></div>
+          <div class="tunnel-fill" id="local-send-fill"></div>
         </div>
         <div class="tunnel-label" id="local-send-label">
           <span id="local-send-name"></span>
@@ -310,7 +309,7 @@
           <div class="divider">or scan from your phone to send here</div>
 
           <!-- Receive-first QR card -->
-          <div class="recv-qr-card" id="recv-qr-card">
+          <div class="recv-qr-card show loading" id="recv-qr-card" aria-busy="true">
             <div class="recv-qr-head">
               <span class="section-label">This Screen’s ID</span>
               <span class="recv-qr-id" id="recv-my-id">…</span>
@@ -356,18 +355,18 @@
           <div class="recv-list" id="local-recv-list"></div>
 
           <div id="local-recv-waiting" class="local-recv-waiting-box">
-            <div style="text-align:center;color:var(--violet);" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="width:28px;height:28px;"><path d="M5 12.55a11 11 0 0 1 14 0"/><path d="M8.5 16.5a6 6 0 0 1 7 0"/><path d="M2 8.82a16 16 0 0 1 20 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg></div>
+            <div style="text-align:center;color:var(--link);" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="width:28px;height:28px;"><path d="M5 12.55a11 11 0 0 1 14 0"/><path d="M8.5 16.5a6 6 0 0 1 7 0"/><path d="M2 8.82a16 16 0 0 1 20 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg></div>
             <div style="font-size:13px;color:var(--body-c);text-align:center;line-height:1.7;">
               This tab is ready to receive.<br>
-              Go back to the <strong style="color:var(--violet-deep)">Send tab</strong> and tap<br>
-              <strong style="color:var(--violet-deep)">“Open Receive Tab”</strong> or paste the link here.
+              Go back to the <strong style="color:var(--ink)">Send tab</strong> and tap<br>
+              <strong style="color:var(--ink)">“Open Receive Tab”</strong> or paste the link here.
             </div>
           </div>
 
         </div>
 
         <div class="tunnel" id="local-recv-tunnel" aria-hidden="true">
-          <div class="tunnel-fill local" id="local-recv-fill"></div>
+          <div class="tunnel-fill" id="local-recv-fill"></div>
         </div>
         <div class="tunnel-label" id="local-recv-label">
           <span id="local-recv-name"></span>
@@ -394,7 +393,10 @@
             <button class="kind-tab" type="button" data-recent-filter="sent" aria-pressed="false">Sent</button>
             <button class="kind-tab" type="button" data-recent-filter="received" aria-pressed="false">Received</button>
           </div>
-          <button class="btn-quiet" id="recent-clear" type="button">Clear all</button>
+          <div class="recent-tools">
+            <button class="btn-quiet" id="recent-select" type="button" aria-pressed="false">Select</button>
+            <button class="btn-quiet btn-hold" id="recent-clear" type="button" title="Press and hold to clear all">Clear all</button>
+          </div>
         </div>
 
         <div class="recent-undo-row" id="recent-undo-row" hidden>
@@ -417,6 +419,14 @@
 
 </main>
 
+<!-- Shown while transfers are selected in Recent -->
+<div class="recent-bar" id="recent-bar" role="group" aria-label="Selected transfers" hidden>
+  <span class="recent-stack" id="recent-stack" aria-hidden="true"></span>
+  <span class="recent-bar-count" id="recent-bar-count" role="status"></span>
+  <button class="btn-quiet" id="recent-pick-all" type="button" aria-label="Select all">All</button>
+  <button class="btn-quiet btn-remove" id="recent-remove-picked" type="button">Remove</button>
+</div>
+
 <footer class="site-footer">
   <nav class="site-footer-nav" aria-label="Site links">
     <a href="#recent" data-show-recent>Recent</a>
@@ -430,6 +440,7 @@
   <p class="site-footer-copy">CoffeeShare · built by <a href="https://t.me/vike8h" target="_blank" rel="noopener">Vikesh</a> · <a href="https://github.com/vike8h/coffeeshare" target="_blank" rel="noopener">GitHub</a></p>
 </footer>
 
+<script defer src="js/motion.js"></script>
 <script defer src="js/recent.js"></script>
 <script defer src="js/app.js"></script>
 </body>

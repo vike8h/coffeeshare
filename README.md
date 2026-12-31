@@ -62,6 +62,7 @@ Then open `http://localhost:8080`.
 | `css/home.css`, `css/pages.css` | Styles for the app and for the other pages |
 | `js/app.js` | Transfers |
 | `js/recent.js` | Recent transfers list and Find |
+| `js/motion.js` | Small motions and gestures: swipe, hold, burst |
 | `js/theme.js` | Light and dark mode |
 | `tests/` | Browser tests. The site does not need them to run |
 

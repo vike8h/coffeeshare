@@ -23,7 +23,7 @@ test('filter, remove, clear and undo', async ({ newDevice }) => {
   await page.locator('#recent-undo').click();
   await expect(rows).toHaveCount(2);
 
-  await page.getByRole('button', { name: 'Clear all' }).click();
+  await page.getByRole('button', { name: 'Clear all' }).click({ delay: 1000 }); // press and hold
   await expect(page.getByText('No transfers yet')).toBeVisible();
   await page.locator('#recent-undo').click();
   await page.reload();

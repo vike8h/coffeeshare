@@ -17,7 +17,7 @@
   function apply(theme) {
     root.dataset.theme = theme;
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.content = theme === 'dark' ? '#0a0a0a' : '#fafafa';
+    if (meta) meta.content = theme === 'dark' ? '#0b0f16' : '#f1f4f9';
     const btn = document.getElementById('theme-toggle');
     if (btn) {
       const label = theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
@@ -43,9 +43,19 @@
     const btn = document.getElementById('theme-toggle');
     if (!btn) return;
     btn.addEventListener('click', () => {
-      const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+      const next = (saved() || root.dataset.theme) === 'dark' ? 'light' : 'dark';
       try { localStorage.setItem(KEY, next); } catch (e) {}
-      apply(next);
+      const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (still || !document.startViewTransition) { apply(next); return; }
+      // The new colours grow out of the button.
+      const box = btn.getBoundingClientRect();
+      root.style.setProperty('--reveal-x', box.left + box.width / 2 + 'px');
+      root.style.setProperty('--reveal-y', box.top + box.height / 2 + 'px');
+      root.classList.add('theme-switching');
+      const change = document.startViewTransition(() => apply(next));
+      const end = () => root.classList.remove('theme-switching');
+      change.ready.catch(() => {});
+      change.finished.then(end, end);
     });
     apply(root.dataset.theme);
   });
