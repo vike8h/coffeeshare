@@ -309,7 +309,7 @@
           <div class="divider">or scan from your phone to send here</div>
 
           <!-- Receive-first QR card -->
-          <div class="recv-qr-card" id="recv-qr-card">
+          <div class="recv-qr-card show loading" id="recv-qr-card" aria-busy="true">
             <div class="recv-qr-head">
               <span class="section-label">This Screen’s ID</span>
               <span class="recv-qr-id" id="recv-my-id">…</span>
@@ -393,7 +393,10 @@
             <button class="kind-tab" type="button" data-recent-filter="sent" aria-pressed="false">Sent</button>
             <button class="kind-tab" type="button" data-recent-filter="received" aria-pressed="false">Received</button>
           </div>
-          <button class="btn-quiet" id="recent-clear" type="button">Clear all</button>
+          <div class="recent-tools">
+            <button class="btn-quiet" id="recent-select" type="button" aria-pressed="false">Select</button>
+            <button class="btn-quiet btn-hold" id="recent-clear" type="button" title="Press and hold to clear all">Clear all</button>
+          </div>
         </div>
 
         <div class="recent-undo-row" id="recent-undo-row" hidden>
@@ -416,6 +419,14 @@
 
 </main>
 
+<!-- Shown while transfers are selected in Recent -->
+<div class="recent-bar" id="recent-bar" role="group" aria-label="Selected transfers" hidden>
+  <span class="recent-stack" id="recent-stack" aria-hidden="true"></span>
+  <span class="recent-bar-count" id="recent-bar-count" role="status"></span>
+  <button class="btn-quiet" id="recent-pick-all" type="button" aria-label="Select all">All</button>
+  <button class="btn-quiet btn-remove" id="recent-remove-picked" type="button">Remove</button>
+</div>
+
 <footer class="site-footer">
   <nav class="site-footer-nav" aria-label="Site links">
     <a href="#recent" data-show-recent>Recent</a>
@@ -429,6 +440,7 @@
   <p class="site-footer-copy">CoffeeShare · built by <a href="https://t.me/vike8h" target="_blank" rel="noopener">Vikesh</a> · <a href="https://github.com/vike8h/coffeeshare" target="_blank" rel="noopener">GitHub</a></p>
 </footer>
 
+<script defer src="js/motion.js"></script>
 <script defer src="js/recent.js"></script>
 <script defer src="js/app.js"></script>
 </body>

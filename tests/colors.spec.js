@@ -6,7 +6,7 @@ const PAIRS = [
     ['canvas', 'canvas-elevated', 'hairline-soft', 'well', 'link-soft'].map((bg) => [text, bg, 4.5])),
   ['ink', 'raised', 4.5], ['body-c', 'raised', 4.5], ['link-deep', 'raised', 4.5],
   ['on-primary', 'link', 4.5], ['on-primary', 'link-deep', 4.5],
-  ['error', 'canvas-elevated', 4.5],
+  ['error', 'canvas-elevated', 4.5], ['error', 'raised', 4.5], ['on-primary', 'error', 4.5],
   ['control-border', 'canvas-elevated', 3],
   ...['link', 'success', 'error'].map((dot) => [dot, 'hairline-soft', 3]),
 ];

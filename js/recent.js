@@ -19,6 +19,9 @@ const Recent = (() => {
   let filter = 'all';     // 'all' | 'sent' | 'received'
   let removed = [];       // last removal, kept so it can be undone
 
+  let selecting = false;  // Select mode
+  let picked = new Set(); // ids selected in that mode, in the order they were picked
+
   let openId = null;      // row whose Find panel is open
   let note = '';          // result message inside that panel
   let handles = new Map(); // id -> FileSystemFileHandle, mirrored in IndexedDB
@@ -110,6 +113,8 @@ const Recent = (() => {
 
   function remove(ids) {
     const list = load();
+    selecting = false;
+    picked.clear();
     removed = list.filter((t) => ids.includes(t.id));
     save(list.filter((t) => !ids.includes(t.id)));
     $('recent-undo').focus();
@@ -146,15 +151,24 @@ const Recent = (() => {
     return node;
   }
 
+  function rowIcon(t) {
+    const icon = el('span', 'recent-icon');
+    icon.innerHTML = t.kind === 'file'
+      ? fileTypeIcon(String(t.name || 'file'))
+      : '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONS[t.kind] || ICONS.text) + '</svg>';
+    return icon;
+  }
+
   function row(t) {
     const li = el('li', 'recent-item');
+    li.dataset.id = t.id;
+    // In Select mode the whole row is the label of its checkbox.
+    const line = el(selecting ? 'label' : 'div', 'recent-row');
+    li.append(line);
     const isFile = t.kind === 'file';
     const name = isFile ? String(t.name || 'file') : (t.kind === 'link' ? 'Link' : 'Text');
 
-    const icon = el('span', 'recent-icon');
-    icon.innerHTML = isFile
-      ? fileTypeIcon(name)
-      : '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONS[t.kind] || ICONS.text) + '</svg>';
+    const icon = rowIcon(t);
 
     const info = el('div', 'recent-info');
     const title = el('div', 'recent-name', name);
@@ -175,6 +189,21 @@ const Recent = (() => {
     );
     info.append(title, meta);
 
+    if (selecting) {
+      const check = el('input', 'recent-check');
+      check.type = 'checkbox';
+      check.checked = picked.has(t.id);
+      check.dataset.key = 'pick-' + t.id;
+      check.onchange = () => {
+        if (check.checked) picked.add(t.id);
+        else picked.delete(t.id);
+        renderBar(load());
+      };
+      line.append(check, icon, info);
+      return li;
+    }
+    Motion.swipe(li, line, () => remove([t.id]));
+
     const del = el('button', 'file-remove');
     del.type = 'button';
     del.dataset.key = 'del-' + t.id;
@@ -182,7 +211,7 @@ const Recent = (() => {
     del.setAttribute('aria-label', 'Remove ' + name + ' from history');
     del.onclick = () => remove([t.id]);
 
-    li.append(icon, info);
+    line.append(icon, info);
     // A stopped download left no file behind, so there is nothing to find.
     if (isFile && (t.ok || t.dir === 'sent')) {
       const isOpen = openId === t.id;
@@ -193,10 +222,10 @@ const Recent = (() => {
       });
       find.setAttribute('aria-expanded', String(isOpen));
       find.setAttribute('aria-label', 'Find ' + name);
-      li.append(find, del);
-      if (isOpen) li.append(findPanel(t, name));
+      line.append(find, del);
+      if (isOpen) line.append(findPanel(t, name));
     } else {
-      li.append(del);
+      line.append(del);
     }
     return li;
   }
@@ -312,11 +341,41 @@ const Recent = (() => {
     else tab.removeAttribute('aria-label');
   }
 
+  // The bar that floats over the page while rows are selected, with a small stack of their icons.
+  function renderBar(all) {
+    const rows = [...picked].map((id) => all.find((t) => t.id === id));
+    const stack = $('recent-stack');
+    const had = new Set([...stack.children].map((n) => n.dataset.id));
+    const isNew = $('recent-bar').hidden;
+    $('recent-bar').hidden = !rows.length;
+    $('recent-bar-count').textContent = rows.length ? rows.length + ' selected' : '';
+    stack.replaceChildren(...rows.slice(-3).map((t) => {
+      const icon = rowIcon(t);
+      icon.dataset.id = t.id;
+      return icon;
+    }));
+    const top = stack.lastElementChild;
+    if (top && !isNew && !had.has(top.dataset.id)) Motion.pop(top);
+  }
+
+  function setSelecting(on) {
+    selecting = on;
+    picked.clear();
+    openId = null;
+    render();
+  }
+
   function render() {
     const all = load();
     if (isOpen) markSeen();
     renderBadge(all);
     const shown = filter === 'all' ? all : all.filter((t) => t.dir === filter);
+    if (!all.length) selecting = false;
+    // Never keep a row selected that the visitor cannot see.
+    picked = new Set([...picked].filter((id) => selecting && shown.some((t) => t.id === id)));
+    $('recent-select').textContent = selecting ? 'Done' : 'Select';
+    $('recent-select').setAttribute('aria-pressed', String(selecting));
+    renderBar(all);
 
     document.querySelectorAll('[data-recent-filter]').forEach((btn) => {
       const on = btn.dataset.recentFilter === filter;
@@ -335,6 +394,7 @@ const Recent = (() => {
       : '';
 
     const groups = $('recent-groups');
+    const settle = isOpen ? Motion.keepPlaces(() => groups.querySelectorAll('.recent-item')) : () => {};
     const focused = groups.contains(document.activeElement) ? document.activeElement.dataset.key : null;
     groups.textContent = '';
     let label = null;
@@ -353,27 +413,51 @@ const Recent = (() => {
     // Rows are rebuilt, so put keyboard focus back where it was.
     const again = focused && groups.querySelector('[data-key="' + focused + '"]');
     if (again) again.focus();
+    settle();
   }
 
   // Called each time the Recent tab opens.
   function open() {
-    isOpen = true;
     removed = [];
     openId = null;
     note = '';
     render();
+    isOpen = true;
+    markSeen();
+    renderBadge(load());
     loadHandles();
   }
 
   function close() {
     isOpen = false;
+    if (selecting) setSelecting(false);
   }
 
   function init() {
     document.querySelectorAll('[data-recent-filter]').forEach((btn) => {
       btn.addEventListener('click', () => setFilter(btn.dataset.recentFilter));
     });
-    $('recent-clear').addEventListener('click', () => remove(load().map((t) => t.id)));
+    const clear = $('recent-clear');
+    let hint = 0;
+    Motion.hold(clear, () => {
+      clear.textContent = 'Clear all';
+      remove(load().map((t) => t.id));
+    }, () => {
+      clear.textContent = 'Hold to clear';
+      clearTimeout(hint);
+      hint = setTimeout(() => { clear.textContent = 'Clear all'; }, 2000);
+    });
+    $('recent-select').addEventListener('click', () => setSelecting(!selecting));
+    $('recent-pick-all').addEventListener('click', () => {
+      load().filter((t) => filter === 'all' || t.dir === filter).forEach((t) => picked.add(t.id));
+      render();
+    });
+    $('recent-remove-picked').addEventListener('click', () => remove([...picked]));
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || !selecting) return;
+      setSelecting(false);
+      $('recent-select').focus();
+    });
     $('recent-undo').addEventListener('click', undo);
     // Another tab added or removed something.
     window.addEventListener('storage', (e) => {

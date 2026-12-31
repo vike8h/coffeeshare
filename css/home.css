@@ -226,8 +226,10 @@ main {
   inset: 0;
   width: 0%;
   background: var(--link);
-  transition: width 0.3s linear;
+  transition: width 0.3s linear, background-color 0.3s;
 }
+
+.tunnel.done .tunnel-fill { background: var(--success); }
 
 .tunnel-label {
   padding: 6px 20px 14px;
@@ -345,13 +347,15 @@ input[type="text"], input[type="number"] {
   font-size: 14px;
   padding: 10px 12px;
   border-radius: var(--radius-sm);
-  transition: border-color 0.15s;
+  transition: border-color 0.15s, box-shadow 0.15s;
 }
 
 input[type="text"]:focus-visible, .text-area:focus-visible {
   border-color: var(--link);
   outline-offset: 0;
 }
+
+input[aria-invalid="true"] { border-color: var(--error); box-shadow: inset 0 0 0 1px var(--error); }
 
 input::placeholder { color: var(--mute); }
 
@@ -783,14 +787,15 @@ input::placeholder { color: var(--mute); }
 .panel.show,
 .sub-panel.show,
 .share-block.show,
-.recv-qr-card.show,
 .zip-bar.show {
   animation: fadeSlideUp 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .file-pill,
 .recv-item,
-.text-recv-item {
+.text-recv-item,
+.recv-qr-card:not(.loading) .link-text,
+.recv-qr-card:not(.loading) .qr-frame {
   animation: fadeSlideUp 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
@@ -962,6 +967,22 @@ input::placeholder { color: var(--mute); }
   gap: 8px;
 }
 
+/* Outline of the card while the ID is on its way. Same size, so nothing jumps when it arrives. */
+@keyframes skeleton { 50% { opacity: 0.45; } }
+.recv-qr-card.loading .recv-qr-id,
+.recv-qr-card.loading .link-text,
+.recv-qr-card.loading .btn-copy,
+.recv-qr-card.loading .qr-frame {
+  color: transparent;
+  background: var(--hairline);
+  border-radius: var(--radius-sm);
+  animation: skeleton 1.4s ease-in-out infinite;
+}
+.recv-qr-card.loading .btn-copy { visibility: hidden; }
+.recv-qr-card.loading .recv-qr-id { min-width: 72px; }
+.recv-qr-card.loading .link-text { height: 16px; }
+.recv-qr-card.loading .qr-frame { width: 184px; height: 184px; }
+
 .recv-qr-id {
   font-family: var(--mono);
   font-size: 12.5px;
@@ -1068,10 +1089,13 @@ input::placeholder { color: var(--mute); }
 
 .recent-toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
 }
+
+.recent-tools { display: flex; }
 
 .btn-quiet {
   background: none;
@@ -1087,7 +1111,31 @@ input::placeholder { color: var(--mute); }
   transition: color 0.15s;
 }
 
-.btn-quiet:hover { color: var(--error); }
+.btn-quiet:hover { color: var(--ink); }
+.btn-hold:hover, .btn-remove, .btn-remove:hover { color: var(--error); }
+
+/* Fills up while it is held. 0.8s matches HOLD_MS in motion.js. */
+.btn-hold {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+}
+.btn-hold::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--error);
+  opacity: 0.18;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.2s;
+}
+.btn-hold.holding::before { transform: none; transition: transform 0.8s linear; }
 
 .recent-undo-row {
   display: flex;
@@ -1116,13 +1164,81 @@ input::placeholder { color: var(--mute); }
 
 .recent-list { list-style: none; }
 
-.recent-item {
+.recent-item { position: relative; touch-action: pan-y pinch-zoom; }
+
+.recent-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
   padding: 8px 0;
+  background: var(--canvas-elevated);
 }
+
+/* Behind a row while a finger swipes it to the left */
+.recent-item.swiping { overflow: hidden; user-select: none; -webkit-user-select: none; }
+.recent-item.swiping .recent-row { position: relative; }
+.recent-item.swiping::before {
+  content: 'Remove';
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 16px;
+  border-radius: var(--radius-sm);
+  background: var(--hairline-soft);
+  color: var(--body-c);
+  font-size: 13px;
+  font-weight: 500;
+  transition: background-color 0.15s, color 0.15s;
+}
+.recent-item.armed::before { background: var(--error); color: var(--on-primary); }
+
+label.recent-row { cursor: pointer; }
+.recent-check { width: 20px; height: 20px; flex-shrink: 0; accent-color: var(--link); cursor: pointer; }
+
+.recent-bar {
+  position: fixed;
+  left: 50%;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: calc(100vw - 24px);
+  padding: 8px 8px 8px 12px;
+  border-radius: var(--radius-lg);
+  background: var(--raised);
+  box-shadow: 0 8px 28px rgba(11, 15, 22, 0.24);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  animation: barIn 0.35s cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+@keyframes barIn { from { opacity: 0; transform: translate(-50%, 24px); } }
+.recent-bar-count { margin: 0 4px; font-variant-numeric: tabular-nums; }
+
+.recent-stack { display: flex; }
+.recent-stack .recent-icon { width: 28px; height: 28px; font-size: 15px; box-shadow: 0 0 0 2px var(--raised); }
+.recent-stack .recent-icon + .recent-icon { margin-left: -14px; }
+
+/* Room to scroll the last row out from under the bar */
+main:has(~ .recent-bar:not([hidden])) { padding-bottom: 96px; }
+
+.particle {
+  position: fixed;
+  z-index: 30;
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  border-radius: 50%;
+  background: var(--success);
+  pointer-events: none;
+}
+.particle.alt { background: var(--link); }
 
 .recent-icon {
   width: 36px;
@@ -1212,6 +1328,14 @@ input::placeholder { color: var(--mute); }
 }
 
 .recent-empty .icon { font-size: 32px; color: var(--mute); }
+
+/* The list leaves, the empty message arrives piece by piece and the clock draws itself */
+@keyframes draw { from { stroke-dashoffset: 60; } }
+.recent-empty > * { animation: fadeSlideUp 0.4s 0.05s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+.recent-empty > * + * { animation-delay: 0.12s; }
+.recent-empty > * + * + * { animation-delay: 0.19s; }
+.recent-empty > * + * + * + * { animation-delay: 0.26s; }
+.recent-empty .icon path { stroke-dasharray: 60; animation: draw 0.9s 0.1s ease-out backwards; }
 .recent-empty h3 { font-size: 16px; font-weight: 600; margin-top: 4px; }
 .recent-empty p { font-size: 14px; line-height: 1.5; color: var(--body-c); max-width: 300px; }
 .recent-empty .btn { width: auto; min-height: 44px; padding: 0 24px; margin-top: 8px; border-radius: var(--radius-pill); }
@@ -1227,7 +1351,7 @@ input::placeholder { color: var(--mute); }
   input[type="text"], .text-area { font-size: 16px; }
   .btn-support, .kind-tab, .btn-copy, .btn-download, .zip-btn, .btn-quiet, .btn-addmore, .btn-find { min-height: 44px; }
   .file-remove { width: 44px; height: 44px; }
-  .recent-item { gap: 8px; }
+  .recent-row { gap: 8px; }
 }
 
 /* ============================================================

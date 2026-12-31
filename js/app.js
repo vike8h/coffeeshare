@@ -169,7 +169,21 @@ function setShow(id, show) {
 // CUSTOM ID
 // ============================================================
 function sanitiseId(input) {
-  input.value = input.value.toLowerCase().replace(/[^a-z0-9\-]/g, '');
+  const typed = input.value.toLowerCase();
+  input.value = typed.replace(/[^a-z0-9\-]/g, '');
+  setInvalid(input.id, false);
+  if (input.value !== typed) Motion.nudge(input);
+}
+
+// Marks a text field as wrong until the visitor types again.
+function setInvalid(id, wrong) {
+  const input = document.getElementById(id);
+  if (wrong) {
+    input.setAttribute('aria-invalid', 'true');
+    Motion.nudge(input);
+  } else {
+    input.removeAttribute('aria-invalid');
+  }
 }
 
 function onToggleCustomId() {
@@ -186,7 +200,11 @@ function onToggleSecure() {
 
 function applyCustomId() {
   const v = document.getElementById('custom-id-input').value.trim();
-  if (!v) { showStatus('send-status', 'err', 'Type an ID first, then tap Save.'); return; }
+  if (!v) {
+    showStatus('send-status', 'err', 'Type an ID first, then tap Save.');
+    setInvalid('custom-id-input', true);
+    return;
+  }
   customIdVal = v;
   restartPeer();
 }
@@ -205,7 +223,7 @@ function restartPeer() {
   if (peer) { try { peer.destroy(); } catch(e) {} peer = null; }
   myPeerId = null;
   setShow('share-block', false);
-  setShow('recv-qr-card', false);
+  setReceiveQrState('loading');
   hideTunnel('send');
   showStatus('send-status', 'waiting', 'Getting a new sender ID…');
   initPeer();
@@ -227,17 +245,20 @@ function handlePeerError(e) {
       return;
     }
     showStatus('send-status', 'err', 'That ID is already taken. Change the custom ID and try again.');
+    setInvalid('custom-id-input', true);
   } else if (type === 'peer-unavailable') {
     const msg = targetReceiverId
       ? 'Receiving screen not found. Make sure it is still open and try again.'
       : 'Sender not found. Check the ID and make sure the sender tab is open.';
     showStatus(targetReceiverId ? 'send-status' : 'recv-status', 'err', msg);
+    if (!targetReceiverId) setInvalid('recv-id', true);
     recvTransferActive = false;
   } else if (type === 'network' || type === 'server-error' || type === 'socket-error' || type === 'socket-closed') {
     showStatus(statusId, 'err', 'Lost connection to the relay. Check your internet and reload.');
   } else {
     showStatus(statusId, 'err', 'Could not connect to the relay. Check your internet and reload.');
   }
+  if (!myPeerId) setReceiveQrState('hidden'); // no ID is coming, so stop showing a loading card
 }
 
 function createPeerInstance(id) {
@@ -252,6 +273,11 @@ function createPeerInstance(id) {
 }
 
 function initPeer() {
+  if (typeof Peer === 'undefined') { // its script was blocked or did not load
+    setReceiveQrState('hidden');
+    showStatus('send-status', 'err', 'Could not load the connection library. Check your internet and reload.');
+    return;
+  }
   const id = buildPeerId();
   peer = createPeerInstance(id);
 
@@ -379,6 +405,7 @@ function attachIncomingListeners(activeConn, onCloseExtra) {
       recvMeta = null;
       recvSize = 0;
       setTunnel('recv', 100, '');
+      if (isLast) finishTunnel('recv');
     }
   });
 
@@ -407,6 +434,14 @@ function attachIncomingListeners(activeConn, onCloseExtra) {
 // ============================================================
 // RECEIVE-FIRST QR (PUSH TO RECEIVING SCREEN)
 // ============================================================
+// 'loading' shows a grey outline of the card while the ID is on its way.
+function setReceiveQrState(state) {
+  const card = document.getElementById('recv-qr-card');
+  card.classList.toggle('show', state !== 'hidden');
+  card.classList.toggle('loading', state === 'loading');
+  card.setAttribute('aria-busy', String(state === 'loading'));
+}
+
 function renderReceiveQr(pid) {
   const card = document.getElementById('recv-qr-card');
   const idEl = document.getElementById('recv-my-id');
@@ -425,7 +460,7 @@ function renderReceiveQr(pid) {
   });
   const qrImg = qrCanvas.querySelector('img');
   if (qrImg) qrImg.alt = 'QR code to push files or text directly to this screen';
-  card.classList.add('show');
+  setReceiveQrState('ready');
 }
 
 async function connectToPushTarget(sid) {
@@ -954,6 +989,7 @@ async function sendFilesLoop(files, activeConn, runId) {
     sendTransferActive = false;
     const n = files.length;
     showStatus('send-status', 'ok', n > 1 ? 'All ' + n + ' files sent. The receiver can now download them.' : 'File sent. The receiver can now download it.');
+    finishTunnel('send');
   } catch (err) {
     if (runId !== inetSendRunId) return;
     sendTransferActive = false;
@@ -967,6 +1003,7 @@ async function sendFilesLoop(files, activeConn, runId) {
 // RECEIVE (INTERNET)
 // ============================================================
 function onRecvIdInput() {
+  setInvalid('recv-id', false);
   document.getElementById('connect-btn').disabled = !document.getElementById('recv-id').value.trim();
 }
 
@@ -1313,6 +1350,7 @@ async function sendLocalFilesLoop(files, bc, runId) {
     if (isCancelled()) return;
     const n = files.length;
     showStatus('local-send-status', 'local-ok', n > 1 ? 'Sent. All ' + n + ' files are ready to download in the receive tab.' : 'Sent. The file is ready to download in the receive tab.');
+    finishTunnel('local-send');
   } catch (err) {
     if (isCancelled()) return;
     showStatus('local-send-status', 'err', 'Local transfer failed. Keep both tabs open and try again.');
@@ -1397,6 +1435,7 @@ function handleLocalParam(channelId) {
       rMeta = null;
       rSize = 0;
       setTunnel('local-recv', 100, '');
+      if (isLast) finishTunnel('local-recv');
     }
   };
 
@@ -1428,6 +1467,7 @@ function showTunnel(key, fileName) {
   const labelEl  = document.getElementById(ids.label);
   const nameEl   = document.getElementById(ids.name);
   if (tunnelEl) {
+    tunnelEl.classList.remove('done');
     tunnelEl.classList.add('show');
     tunnelEl.classList.add('active');
   }
@@ -1449,6 +1489,12 @@ function hideTunnel(key) {
   if (fillEl)   fillEl.style.width = '0%';
   if (labelEl)  labelEl.classList.remove('show');
   if (pctEl)    pctEl.textContent = '';
+}
+
+// The whole transfer is finished: the bar turns green and the status dot gives off a small burst.
+function finishTunnel(key) {
+  document.getElementById(TUNNEL_IDS[key].tunnel).classList.add('done');
+  Motion.burst(document.querySelector('#' + key + '-status .status-dot'));
 }
 
 function setTunnel(key, pct, speedText) {
