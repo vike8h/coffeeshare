@@ -1,0 +1,13 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+    groups: { actions: { patterns: ["*"] } }
+  - package-ecosystem: npm
+    directory: /tests
+    schedule: { interval: monthly }
+    groups: { test-tools: { patterns: ["*"] } }
+    ignore:
+      # Must match the version index.html loads
+      - dependency-name: peerjs

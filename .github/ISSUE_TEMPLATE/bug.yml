@@ -1,0 +1,26 @@
+name: Bug report
+description: Something does not work
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Tell us what you did, what you expected, and what you saw. Do not include private files or live share links.
+    validations: { required: true }
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Mode
+      options: [Internet, Local WiFi, Recent transfers, Other]
+    validations: { required: true }
+  - type: input
+    id: devices
+    attributes:
+      label: Browsers and devices on both sides
+      placeholder: Chrome on Windows to Safari on iPhone
+    validations: { required: true }
+  - type: textarea
+    id: extra
+    attributes:
+      label: Status message, screenshots, file size
