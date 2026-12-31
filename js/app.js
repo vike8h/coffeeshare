@@ -288,8 +288,7 @@ function initPeer() {
       }
     });
 
-    c.on('open', () => {
-      if (conn !== c) return;
+    whenReady(c, () => {
       if (pendingTexts.length) flushPendingTexts(c);
       if (selectedFiles.length) sendFiles();
       else if (pendingTexts.length === 0 && currentDir === 'send') {
@@ -305,6 +304,30 @@ function initPeer() {
   });
 
   peer.on('error', handlePeerError);
+}
+
+// The first message sent right after a connection opens can get lost, because the other
+// browser may not be listening yet. So each side says "ready" when it opens, and nothing
+// else is sent until the other side has said it. READY_WAIT covers older open tabs that never do.
+const READY_WAIT = 1500;
+
+function whenReady(c, start) {
+  let heard = false;
+  const go = () => {
+    if (c.isReady || !c.open || conn !== c) return;
+    c.isReady = true;
+    start();
+  };
+  c.on('data', d => {
+    if (!d || d.type !== 'ready') return;
+    heard = true;
+    go();
+  });
+  c.on('open', () => {
+    c.send({ type: 'ready' });
+    if (heard) go();
+    else setTimeout(go, READY_WAIT);
+  });
 }
 
 function attachIncomingListeners(activeConn, onCloseExtra) {
@@ -432,8 +455,7 @@ async function connectToPushTarget(sid) {
   const activeConn = peer.connect(sid, { reliable: true });
   conn = activeConn;
 
-  activeConn.on('open', () => {
-    if (conn !== activeConn) return;
+  whenReady(activeConn, () => {
     if (bannerText) bannerText.textContent = 'Connected to screen ' + sid;
     showStatus('send-status', 'ok', 'Connected to screen. Pick files or send text to push.');
     if (pendingTexts.length) flushPendingTexts(activeConn);
@@ -491,7 +513,7 @@ function sendTextItem(mode) {
   if (!text) return;
 
   if (mode === 'inet') {
-    if (conn && conn.open) {
+    if (conn && conn.open && conn.isReady) {
       conn.send({ type: 'text', text, ts: Date.now() });
       logText('sent', 'inet', text);
       showStatus('send-status', 'ok', 'Text sent to receiver.');
@@ -675,7 +697,7 @@ function onFileSelect(fileList, mode) {
     document.getElementById('file-input').value = '';
     const more = document.getElementById('file-input-more');
     if (more) more.value = '';
-    if (conn && conn.open && !sendTransferActive) sendFiles();
+    if (conn && conn.open && conn.isReady && !sendTransferActive) sendFiles();
   } else {
     localSelectedFiles = localSelectedFiles.concat(incoming);
     document.getElementById('local-dropzone').style.display = 'none';
@@ -980,6 +1002,7 @@ async function connectToPeer() {
   const activeConn = peer.connect(id, { reliable: true });
   conn = activeConn;
 
+  whenReady(activeConn, () => {});
   activeConn.on('open', () => {
     if (conn !== activeConn) return;
     showStatus('recv-status', 'live', 'Connected. Waiting for the file…');

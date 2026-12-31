@@ -42,6 +42,44 @@ test('internet mode delivers files and links between two devices', async ({ newD
   }
 });
 
+test('nothing is sent before the receiver says it is ready', async ({ newDevice }) => {
+  // Without this order the first message, and with it the first file, sometimes got lost.
+  const record = () => {
+    window.order = [];
+    const original = whenReady;
+    whenReady = (c, start) => {
+      const send = c.send.bind(c);
+      c.send = (m) => { order.push('send ' + m.type); return send(m); };
+      c.on('data', (m) => order.push('got ' + m.type));
+      original(c, start);
+    };
+  };
+  const { sender, receiver } = await connect(newDevice, [file('a.txt', 'a')], record);
+  await expect(receiver.locator('.recv-item')).toHaveCount(1);
+  const order = await sender.evaluate(() => window.order);
+  expect(order).toContain('got ready');
+  expect(order.indexOf('got ready')).toBeLessThan(order.indexOf('send meta'));
+});
+
+test('still works with an older tab that never says ready', async ({ newDevice }) => {
+  const oldTab = () => { whenReady = () => {}; };
+  const { receiver } = await connect(newDevice, [file('a.txt', 'a')], () => {}, oldTab);
+  await expect(receiver.locator('.recv-item')).toHaveCount(1);
+  await expect(receiver.locator('#recv-status-text')).toContainText('Done');
+});
+
+test('scanning the code on the receiving screen pushes files to it', async ({ newDevice }) => {
+  const screen = await newDevice();
+  const phone = await newDevice();
+  await screen.goto('/');
+  await screen.locator('#tab-recv').click();
+  await expect(screen.locator('#recv-push-link')).toHaveText(/\?sid=/);
+  await phone.goto(await screen.locator('#recv-push-link').textContent());
+  await expect(phone.locator('#push-banner-text')).toContainText('Connected to screen');
+  await phone.setInputFiles('#file-input', [file('a.txt', 'a'), file('b.txt', 'b')]);
+  await expect(screen.locator('.recv-item')).toHaveCount(2);
+});
+
 test('a transfer that is cut off is logged as stopped on both sides', async ({ newDevice }) => {
   const big = file('big.bin', Buffer.alloc(45e6, 1), 'application/octet-stream');
   // Send slowly and hang up on the first piece, so the result does not depend on computer speed.
