@@ -45,6 +45,10 @@ const Recent = (() => {
   }
 
   // ---------- file handles (IndexedDB, because localStorage cannot hold them)
+  // Chrome and Edge 153 crash the whole browser when a private window reads a stored handle.
+  // 152 and 154 are fine. A page cannot tell if it is private, so 153 keeps handles in memory only.
+  const CAN_STORE_HANDLES = !/Chrome\/153\./.test(navigator.userAgent);
+
   function withStore(mode, run) {
     return new Promise((resolve, reject) => {
       const req = indexedDB.open('coffeeshare', 1);
@@ -61,6 +65,7 @@ const Recent = (() => {
   }
 
   async function loadHandles() {
+    if (!CAN_STORE_HANDLES) return;
     try {
       const found = new Map();
       await withStore('readonly', (store) => {
@@ -83,6 +88,7 @@ const Recent = (() => {
 
   function setHandle(id, handle) {
     handles.set(id, handle);
+    if (!CAN_STORE_HANDLES) return;
     withStore('readwrite', (store) => store.put(handle, id)).catch(() => {});
   }
 
@@ -218,7 +224,7 @@ const Recent = (() => {
       const where = t.savedAs === t.name ? 'Saved' : 'Saved as “' + t.savedAs + '”';
       return handle
         ? where + ' in the folder you chose.'
-        : where + ' by your browser, usually in the Downloads folder.';
+        : where + '. If you did not choose another folder, look in your Downloads folder.';
     }
     if (blob) return 'You have not saved this file yet. Save it before you close this tab.';
     return 'We have no record of this file being saved. If you did save it, look in your Downloads folder. If not, ask the sender to send it again.';

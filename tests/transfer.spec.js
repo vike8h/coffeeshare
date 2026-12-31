@@ -4,15 +4,17 @@ const { test, expect, file } = require('./fixtures');
 const rows = (page) => page.locator('.recent-item');
 
 // Sender picks files, receiver opens the share link and connects.
-async function connect(newDevice, files) {
+async function connect(newDevice, files, prepareSender = () => {}, prepareReceiver = () => {}) {
   const sender = await newDevice();
   const receiver = await newDevice({ acceptDownloads: true });
   // Use normal downloads. The save window of Chrome cannot be driven by a test.
   await receiver.addInitScript(() => { delete window.showSaveFilePicker; });
   await sender.goto('/');
+  await sender.evaluate(prepareSender);
   await sender.setInputFiles('#file-input', files);
   await expect(sender.locator('#share-link')).toHaveText(/\?rid=/);
   await receiver.goto(await sender.locator('#share-link').textContent());
+  await receiver.evaluate(prepareReceiver);
   await receiver.locator('#connect-btn').click();
   return { sender, receiver };
 }
@@ -41,11 +43,19 @@ test('internet mode delivers files and links between two devices', async ({ newD
 });
 
 test('a transfer that is cut off is logged as stopped on both sides', async ({ newDevice }) => {
-  const { sender, receiver } = await connect(newDevice, [file('big.bin', Buffer.alloc(45e6, 1), 'application/octet-stream')]);
-  await receiver.waitForFunction(() => recvSize > 0);
-  await receiver.evaluate(() => conn.close());
+  const big = file('big.bin', Buffer.alloc(45e6, 1), 'application/octet-stream');
+  // Send slowly and hang up on the first piece, so the result does not depend on computer speed.
+  const sendSlowly = () => { yieldTick = () => new Promise((done) => setTimeout(done, 20)); };
+  const hangUpEarly = () => {
+    const original = setTunnel;
+    setTunnel = (...args) => {
+      original(...args);
+      if (recvSize > 0) conn.close();
+    };
+  };
+  const { sender, receiver } = await connect(newDevice, [big], sendSlowly, hangUpEarly);
 
-  await expect(sender.locator('#send-status-text')).toContainText('disconnected');
+  await expect(sender.locator('#send-status-text')).toContainText('disconnected', { timeout: 12_000 });
   await sender.locator('#tab-recent').click();
   await expect(rows(sender)).toContainText('Send stopped');
   await receiver.locator('#tab-recent').click();

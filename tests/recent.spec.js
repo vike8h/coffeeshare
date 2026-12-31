@@ -56,13 +56,23 @@ const find = async (page, name) => {
   return page.locator('.recent-find');
 };
 
-test('Find opens the folder of a saved file, even after a reload', async ({ newDevice }) => {
+test('Find opens the folder of a saved file, also after a reload', async ({ newDevice, browser }) => {
   const page = await receiveLocally(newDevice, fakePickers);
   await page.locator('.btn-download').first().click();
   await expect.poll(() => page.evaluate(() => localStorage.getItem('coffeeshare-recent'))).toContain('savedAs');
 
-  await page.goto('/');
   const panel = await find(page, 'note.txt');
+  await panel.getByRole('button', { name: 'Show folder' }).click();
+  expect(await page.evaluate(() => window.shown)).toEqual(['note.txt']);
+
+  await page.goto('/');
+  await find(page, 'note.txt');
+  if (browser.version().startsWith('153.')) {
+    // Chrome 153 crashes when it reads a stored handle, so the app must not store one. See js/recent.js.
+    await expect(panel).toContainText('Downloads folder');
+    await expect(panel.getByRole('button', { name: 'Show folder' })).toHaveCount(0);
+    return;
+  }
   await panel.getByRole('button', { name: 'Show folder' }).click();
   expect(await page.evaluate(() => window.shown)).toEqual(['note.txt']);
 
