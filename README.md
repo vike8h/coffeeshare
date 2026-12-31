@@ -11,7 +11,10 @@ Device-to-device file transfer web app migrated from `https://coffeeshare.pages.
 - `contact.html` — Contact page
 - `privacy.html` — Privacy policy
 - `terms.html` — Terms of service
-- `pages.css` — Shared Vercel Geist stylesheet for the six secondary pages
+- `pages.css`: styles for the six secondary pages
+- `theme.css`: colours for light and dark mode, plus shared parts, used by every page
+- `theme.js`: light and dark mode button. Follows the device setting until the visitor picks a mode
+- `recent.js`: Recent transfers screen. Keeps the last 100 transfer details in `localStorage`, never file data or message text
 
 ## Local Preview
 
