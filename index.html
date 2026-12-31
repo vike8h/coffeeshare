@@ -8,6 +8,7 @@
 <meta name="keywords" content="coffeeshare, send files, file transfer, peer to peer, p2p file share, no upload, local wifi transfer, private file sharing, airdrop alternative">
 <meta name="author" content="CoffeeShare">
 <meta name="theme-color" content="#fafafa">
+<script src="theme.js"></script>
 <link rel="canonical" href="https://coffeeshare.pages.dev/">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23171717' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M17 8h1a4 4 0 1 1 0 8h-1'/%3E%3Cpath d='M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z'/%3E%3Cline x1='6' y1='1' x2='6' y2='4'/%3E%3Cline x1='10' y1='1' x2='10' y2='4'/%3E%3Cline x1='14' y1='1' x2='14' y2='4'/%3E%3C/svg%3E">
 
@@ -26,86 +27,22 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="theme.css">
 <style>
-/* ============================================================
-   DESIGN TOKENS — Vercel Geist system
-   Ink        #171717  headings, body-strong, primary CTA fill, borders(dark)
-   Canvas     #fafafa  page background
-   Elevated   #ffffff  card / input / QR-frame surface
-   Hairline   #ebebeb  the 1px border that structures everything
-   Body       #4d4d4d  standard copy
-   Mute       #8f8f8f  captions, secondary metadata
-   Link       #0070f3  Internet-mode accent + focus ring
-   Violet     #7928ca  Local WiFi-mode accent
-   Error      #ee0000  destructive / failed states
-   Warning    #f5a623  caution states
-============================================================ */
-
+/* Colours, focus ring, theme button and reduced motion live in theme.css */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-:root {
-  --ink:            #171717;
-  --canvas:         #fafafa;
-  --canvas-elevated: #ffffff;
-  --hairline:       #ebebeb;
-  --hairline-soft:  #f2f2f2;
-  --body-c:         #4d4d4d;
-  --mute:           #8f8f8f;
-  --faint:          #a1a1a1;
-  --on-primary:     #ffffff;
-
-  --link:           #0070f3;
-  --link-deep:      #0761d1;
-  --link-soft:      #d3e5ff;
-
-  --violet:         #7928ca;
-  --violet-deep:    #5e1fa0;
-  --violet-soft:    #ecdffb;
-
-  --error:          #ee0000;
-  --error-deep:     #c50000;
-  --warning:        #f5a623;
-  --warning-soft:   #ffefcf;
-
-  --grad-mesh: linear-gradient(120deg, #007cf0 0%, #7928ca 45%, #ff0080 75%, #f9cb28 100%);
-
-  --radius-sm:  6px;
-  --radius-md:  12px;
-  --radius-lg:  16px;
-  --radius-pill: 100px;
-
-  --display: 'Geist', Inter, Arial, sans-serif;
-  --body:    'Geist', Inter, Arial, sans-serif;
-  --mono:    'Geist Mono', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-}
-
-/* REDUCED MOTION */
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
-  }
-}
-
-html { font-size: 16px; color-scheme: light; }
+html { font-size: 16px; }
 
 body {
   background: var(--canvas);
   color: var(--ink);
   font-family: var(--body);
-  min-height: 100vh;
   display: flex;
   flex-direction: column;
   align-items: center;
   overflow-x: hidden;
   -webkit-tap-highlight-color: transparent;
-}
-
-/* FOCUS STATES — visible for keyboard navigation */
-:focus-visible {
-  outline: 2px solid var(--link);
-  outline-offset: 3px;
-  border-radius: 4px;
 }
 
 button, a, input, .toggle {
@@ -130,6 +67,7 @@ header {
 }
 
 .wordmark {
+  color: var(--ink);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -161,26 +99,26 @@ header {
   gap: 10px;
 }
 
-/* SUPPORT BUTTON — the one marketing-style pill CTA on the page */
+/* SUPPORT LINK: quiet, so the page's own action stays the loudest thing on screen */
 .btn-support {
-  background: var(--ink);
-  border: none;
-  color: var(--on-primary);
+  background: var(--canvas-elevated);
+  border: 1px solid var(--hairline);
+  color: var(--body-c);
   font-family: var(--body);
   font-size: 13px;
   font-weight: 500;
-  padding: 7px 14px;
+  min-height: 36px;
+  padding: 0 14px;
   border-radius: var(--radius-pill);
-  cursor: pointer;
   text-decoration: none;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  transition: filter 0.15s, transform 0.15s;
+  transition: border-color 0.15s, color 0.15s;
   white-space: nowrap;
 }
 
-.btn-support:hover { filter: brightness(1.2); transform: translateY(-1px); }
+.btn-support:hover { border-color: var(--ink); color: var(--ink); }
 
 /* ============================================================
    MAIN LAYOUT
@@ -191,7 +129,7 @@ main {
   padding: 32px 20px 72px;
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 16px;
 }
 
 /* ============================================================
@@ -199,7 +137,7 @@ main {
    The mesh gradient is the only decorative flourish on the page.
 ============================================================ */
 .hero {
-  padding-top: 8px;
+  padding: 8px 0 12px;
   position: relative;
 }
 
@@ -218,10 +156,10 @@ main {
 
 .hero-headline {
   font-family: var(--display);
-  font-size: clamp(24px, 6vw, 32px);
+  font-size: 32px;
   font-weight: 600;
-  line-height: 1.2;
-  letter-spacing: -0.9px;
+  line-height: 1.12;
+  letter-spacing: -1.2px;
   color: var(--ink);
   text-wrap: balance;
 }
@@ -234,8 +172,8 @@ main {
 }
 
 .hero-sub {
-  margin-top: 8px;
-  font-size: 14px;
+  margin-top: 12px;
+  font-size: 15px;
   color: var(--body-c);
   line-height: 1.6;
   max-width: 360px;
@@ -253,7 +191,6 @@ main {
   align-items: center;
   gap: 10px;
   border-top: 1px solid var(--hairline);
-  margin-top: -24px;
 }
 
 .site-footer-nav {
@@ -281,62 +218,7 @@ main {
 .site-footer-copy a:hover { color: var(--link); }
 
 /* ============================================================
-   MODE PICKER
-============================================================ */
-.mode-picker {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-
-.mode-btn {
-  padding: 14px 12px;
-  border: 1.5px solid var(--hairline);
-  border-radius: var(--radius-md);
-  background: var(--canvas-elevated);
-  color: var(--mute);
-  font-family: var(--body);
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-  text-align: left;
-  transition: border-color 0.15s, color 0.15s, background 0.15s;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.mode-btn:hover { border-color: var(--faint); color: var(--ink); }
-
-.mode-btn.active-inet {
-  border-color: var(--link);
-  color: var(--link-deep);
-  background: var(--link-soft);
-}
-
-.mode-btn.active-local {
-  border-color: var(--violet);
-  color: var(--violet-deep);
-  background: var(--violet-soft);
-}
-
-.mode-btn-label {
-  font-size: 13px;
-  font-weight: 600;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.mode-btn-sub {
-  font-size: 11px;
-  font-family: var(--body);
-  color: var(--mute);
-  font-weight: 400;
-}
-
-/* ============================================================
-   DIRECTION TABS (Send / Receive)
+   MAIN TABS (Send / Receive / Recent)
 ============================================================ */
 .dir-tabs {
   display: flex;
@@ -349,24 +231,78 @@ main {
 
 .dir-tab {
   flex: 1;
-  padding: 9px 12px;
+  min-height: 44px;
+  padding: 0 8px;
   border: none;
-  border-radius: var(--radius-sm);
+  border-radius: 8px;
   background: transparent;
   color: var(--body-c);
   font-family: var(--body);
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 500;
   cursor: pointer;
-  transition: background 0.15s, color 0.15s;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: background-color 0.15s, color 0.15s;
 }
+
+.dir-tab:hover { color: var(--ink); }
 
 .dir-tab.active {
-  background: var(--ink);
-  color: var(--on-primary);
+  background: var(--canvas-elevated);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: var(--shadow-seg);
 }
 
-.dir-tab.active-local { background: var(--ink); color: var(--on-primary); }
+/* ============================================================
+   MODE PICKER: a supporting choice, so it is quieter than the tabs
+============================================================ */
+.mode-picker {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.mode-btn {
+  padding: 12px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--body-c);
+  font-family: var(--body);
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.15s, color 0.15s, background-color 0.15s;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mode-btn:hover { border-color: var(--control-border); color: var(--ink); }
+
+.mode-btn.active-inet,
+.mode-btn.active-local { background: var(--canvas-elevated); color: var(--ink); }
+.mode-btn.active-inet  { border-color: var(--link);   box-shadow: inset 0 0 0 1px var(--link); }
+.mode-btn.active-local { border-color: var(--violet); box-shadow: inset 0 0 0 1px var(--violet); }
+.mode-btn.active-inet  .icon { color: var(--link); }
+.mode-btn.active-local .icon { color: var(--violet); }
+
+.mode-btn-label {
+  font-size: 14px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mode-btn-sub {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--mute);
+}
 
 /* ============================================================
    CARD
@@ -427,30 +363,41 @@ main {
    ID CONFIG SECTION
 ============================================================ */
 .config-section {
-  background: var(--hairline-soft);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-sm);
-  padding: 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+  border-top: 1px solid var(--hairline);
+  padding-top: 4px;
 }
 
-.config-label {
-  font-family: var(--mono);
-  font-size: 11px;
+.config-section summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 13px;
   font-weight: 500;
-  color: var(--mute);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  color: var(--body-c);
+  cursor: pointer;
+  list-style: none;
+}
+
+.config-section summary::-webkit-details-marker { display: none; }
+.config-section summary:hover { color: var(--ink); }
+.config-section .chevron { transition: transform 0.15s; }
+.config-section[open] .chevron { transform: rotate(90deg); }
+
+.config-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
 .toggle-row {
   display: flex;
   align-items: center;
   gap: 10px;
+  min-height: 44px;
   font-size: 13px;
   color: var(--body-c);
+  cursor: pointer;
 }
 
 .toggle {
@@ -467,7 +414,7 @@ main {
   position: absolute;
   inset: 0;
   background: var(--hairline);
-  border: 1px solid var(--faint);
+  border: 1px solid var(--control-border);
   border-radius: 999px;
   transition: background 0.15s;
 }
@@ -484,7 +431,7 @@ main {
 }
 
 .toggle input:checked ~ .toggle-track { background: var(--ink); border-color: var(--ink); }
-.toggle input:checked ~ .toggle-thumb { transform: translateX(16px); background: #fff; }
+.toggle input:checked ~ .toggle-thumb { transform: translateX(16px); background: var(--on-primary); }
 .toggle input:focus-visible ~ .toggle-track { outline: 2px solid var(--link); outline-offset: 2px; }
 
 .custom-id-row { display: none; gap: 8px; }
@@ -511,30 +458,28 @@ main {
 input[type="text"], input[type="number"] {
   width: 100%;
   background: var(--canvas-elevated);
-  border: 1.5px solid var(--hairline);
+  border: 1px solid var(--control-border);
   color: var(--ink);
   font-family: var(--body);
   font-size: 14px;
   padding: 10px 12px;
   border-radius: var(--radius-sm);
-  outline: none;
   transition: border-color 0.15s;
 }
 
-input[type="text"]:focus, input[type="number"]:focus {
+input[type="text"]:focus-visible, .text-area:focus-visible {
   border-color: var(--link);
+  outline-offset: 0;
 }
 
-input[type="text"].local-input:focus { border-color: var(--violet); }
-
-input::placeholder { color: var(--faint); }
+input::placeholder { color: var(--mute); }
 
 /* ============================================================
    DROP ZONE
 ============================================================ */
 .dropzone {
-  border: 1.5px dashed var(--hairline);
-  border-radius: var(--radius-sm);
+  border: 1.5px dashed var(--control-border);
+  border-radius: var(--radius-md);
   padding: 40px 20px;
   text-align: center;
   cursor: pointer;
@@ -565,16 +510,35 @@ input::placeholder { color: var(--faint); }
   font-size: 0;
 }
 
-.dz-icon { font-size: 32px; line-height: 1; color: var(--faint); }
+/* The real input is invisible, so its focus ring goes on the box around it */
+.dropzone:has(input:focus-visible),
+.btn-addmore:has(input:focus-visible) {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+}
+
+.dz-icon { font-size: 32px; line-height: 1; color: var(--mute); }
+
+/* Looks like the primary button. The input on top of it takes the click. */
+.dz-cta {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 16px;
+  padding: 0 24px;
+  border-radius: var(--radius-pill);
+  background: var(--ink);
+  color: var(--on-primary);
+  font-size: 15px;
+  font-weight: 600;
+}
 
 .dz-text {
-  margin-top: 10px;
+  margin-top: 12px;
   font-size: 14px;
   color: var(--body-c);
   line-height: 1.5;
 }
-
-.dz-text strong { color: var(--ink); font-weight: 600; }
 
 /* ============================================================
    FILE PILL (selected file)
@@ -621,7 +585,11 @@ input::placeholder { color: var(--faint); }
   color: var(--mute);
   cursor: pointer;
   font-size: 16px;
-  padding: 4px 6px;
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border-radius: var(--radius-sm);
   transition: color 0.15s;
   flex-shrink: 0;
@@ -630,13 +598,17 @@ input::placeholder { color: var(--faint); }
 
 .file-remove:hover { color: var(--error); }
 
+.file-pill-list:empty, .recv-list:empty { display: none; }
+
 /* ADD MORE FILES */
+.btn-addmore.show { display: flex; }
+
 .btn-addmore {
-  display: flex;
+  display: none;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  border: 1.5px dashed var(--hairline);
+  border: 1.5px dashed var(--control-border);
   border-radius: var(--radius-sm);
   padding: 10px 12px;
   font-size: 13px;
@@ -672,7 +644,6 @@ input::placeholder { color: var(--faint); }
   color: var(--body-c);
   padding: 10px 12px;
   background: var(--hairline-soft);
-  border: 1px solid var(--hairline);
   border-radius: var(--radius-sm);
   min-height: 40px;
 }
@@ -736,7 +707,8 @@ input::placeholder { color: var(--faint); }
   font-family: var(--body);
   font-size: 12px;
   font-weight: 500;
-  padding: 5px 11px;
+  min-height: 32px;
+  padding: 0 12px;
   border-radius: var(--radius-sm);
   cursor: pointer;
   white-space: nowrap;
@@ -832,13 +804,15 @@ input::placeholder { color: var(--faint); }
   font-family: var(--body);
   font-size: 12px;
   font-weight: 500;
-  padding: 7px 12px;
+  min-height: 32px;
+  padding: 0 12px;
   border-radius: var(--radius-sm);
   cursor: pointer;
   text-decoration: none;
   white-space: nowrap;
   flex-shrink: 0;
   display: inline-flex;
+  align-items: center;
 }
 
 .btn-download.local { background: var(--ink); }
@@ -1037,11 +1011,12 @@ input::placeholder { color: var(--faint); }
 .kind-tab {
   border: none;
   background: transparent;
-  color: var(--mute);
+  color: var(--body-c);
   font-family: var(--body);
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 500;
-  padding: 6px 12px;
+  min-height: 32px;
+  padding: 0 12px;
   border-radius: 4px;
   cursor: pointer;
   display: inline-flex;
@@ -1055,7 +1030,7 @@ input::placeholder { color: var(--faint); }
 .kind-tab.active {
   background: var(--canvas-elevated);
   color: var(--ink);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+  box-shadow: var(--shadow-seg);
 }
 
 .text-compose {
@@ -1074,20 +1049,17 @@ input::placeholder { color: var(--faint); }
   min-height: 108px;
   resize: vertical;
   background: var(--canvas-elevated);
-  border: 1.5px solid var(--hairline);
+  border: 1px solid var(--control-border);
   color: var(--ink);
   font-family: var(--body);
   font-size: 14px;
   line-height: 1.55;
   padding: 10px 12px;
   border-radius: var(--radius-sm);
-  outline: none;
   transition: border-color 0.15s;
 }
 
-.text-area:focus { border-color: var(--link); }
-.text-area.local-input:focus { border-color: var(--violet); }
-.text-area::placeholder { color: var(--faint); }
+.text-area::placeholder { color: var(--mute); }
 
 .text-compose-foot {
   display: flex;
@@ -1260,12 +1232,163 @@ input::placeholder { color: var(--faint); }
 .zip-btn:disabled { opacity: 0.6; cursor: wait; }
 
 /* ============================================================
+   RECENT TRANSFERS
+============================================================ */
+.recent-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.recent-title {
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.4px;
+  color: var(--ink);
+}
+
+.recent-title:focus { outline: none; } /* moved here by script after Undo */
+
+.recent-sub {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--mute);
+}
+
+.recent-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.btn-quiet {
+  background: none;
+  border: none;
+  border-radius: var(--radius-sm);
+  color: var(--body-c);
+  font-family: var(--body);
+  font-size: 13px;
+  font-weight: 500;
+  min-height: 36px;
+  padding: 0 8px;
+  cursor: pointer;
+  transition: color 0.15s;
+}
+
+.btn-quiet:hover { color: var(--error); }
+
+.recent-undo-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 4px 4px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--hairline-soft);
+  font-size: 13px;
+  color: var(--body-c);
+}
+
+.recent-undo-row .btn-quiet { color: var(--link-deep); }
+.recent-undo-row .btn-quiet:hover { color: var(--ink); }
+
+#recent-groups { display: flex; flex-direction: column; gap: 20px; }
+#recent-groups:empty { display: none; }
+
+.recent-day {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--mute);
+  margin-bottom: 4px;
+}
+
+.recent-list { list-style: none; }
+
+.recent-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--hairline);
+}
+
+.recent-icon {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  background: var(--hairline-soft);
+  color: var(--body-c);
+  font-size: 18px;
+}
+
+.recent-info { flex: 1; min-width: 0; }
+
+.recent-name {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.recent-meta, .recent-time {
+  font-size: 12px;
+  color: var(--mute);
+  font-variant-numeric: tabular-nums;
+}
+
+.recent-meta { margin-top: 2px; }
+.recent-time { flex-shrink: 0; white-space: nowrap; }
+.recent-stopped { color: var(--error); font-weight: 500; }
+
+.recent-none {
+  padding: 24px 0;
+  text-align: center;
+  font-size: 14px;
+  color: var(--mute);
+}
+
+.recent-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 32px 16px;
+  text-align: center;
+}
+
+.recent-empty .icon { font-size: 32px; color: var(--mute); }
+.recent-empty h3 { font-size: 16px; font-weight: 600; margin-top: 4px; }
+.recent-empty p { font-size: 14px; line-height: 1.5; color: var(--body-c); max-width: 300px; }
+.recent-empty .btn { width: auto; min-height: 44px; padding: 0 24px; margin-top: 8px; border-radius: var(--radius-pill); }
+
+/* Author display rules above would otherwise beat the hidden attribute */
+[hidden] { display: none !important; }
+
+/* ============================================================
+   TOUCH: bigger targets, and 16px inputs so iOS does not zoom
+============================================================ */
+@media (pointer: coarse) {
+  .dz-text { display: none; } /* no drag and drop with a finger */
+  input[type="text"], .text-area { font-size: 16px; }
+  .btn-support, .kind-tab, .btn-copy, .btn-download, .zip-btn, .btn-quiet, .btn-addmore { min-height: 44px; }
+  .file-remove { width: 44px; height: 44px; }
+  .recent-item { gap: 8px; }
+}
+
+/* ============================================================
    MOBILE
 ============================================================ */
 @media (max-width: 480px) {
   header { padding: 0 16px; }
-  main { padding: 24px 14px 60px; }
-  .hero-headline { font-size: 24px; }
+  main { padding: 24px 16px 48px; }
+  .card-body { padding: 16px; }
 }
 
 /* ============================================================
@@ -1273,9 +1396,9 @@ input::placeholder { color: var(--faint); }
 ============================================================ */
 @media (min-width: 768px) {
   header { padding: 0 40px; height: 64px; }
-  main { max-width: 560px; padding: 48px 24px 64px; gap: 28px; }
-  .hero-headline { font-size: 32px; }
-  .hero-sub { max-width: 420px; font-size: 15px; }
+  main { max-width: 560px; padding: 48px 24px 64px; gap: 20px; }
+  .hero-headline { font-size: 44px; letter-spacing: -1.8px; }
+  .hero-sub { max-width: 460px; font-size: 16px; }
   .site-footer { max-width: 560px; padding: 28px 24px 48px; }
 }
 
@@ -1287,11 +1410,6 @@ input::placeholder { color: var(--faint); }
   main {
     max-width: 620px;
     padding: 40px 32px 56px;
-    margin-top: 32px;
-    background: var(--canvas-elevated);
-    border: 1px solid var(--hairline);
-    border-radius: var(--radius-lg);
-    box-shadow: 0px 2px 2px rgba(0,0,0,0.04), 0px 8px 16px -4px rgba(0,0,0,0.06);
   }
   .site-footer { max-width: 620px; margin-top: 8px; }
 }
@@ -1299,51 +1417,54 @@ input::placeholder { color: var(--faint); }
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js"></script>
 </head>
 <body>
+<a class="skip-link" href="#main">Skip to content</a>
 
 <!-- HEADER -->
 <header>
   <span class="wordmark" aria-label="CoffeeShare">
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#171717" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <path d="M17 8h1a4 4 0 1 1 0 8h-1"/>
       <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/>
       <path d="M6 1c0 1-1.2 1-1.2 2S6 4 6 5" stroke="#0070f3"/>
       <path d="M10 1c0 1-1.2 1-1.2 2S10 4 10 5" stroke="#0070f3"/>
     </svg>
-    <span class="wordmark-text">CoffeeShare</span>
+    <span class="wordmark-text" translate="no">CoffeeShare</span>
   </span>
   <div class="header-right">
+    <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch between light and dark mode">
+      <svg class="icon icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+      <svg class="icon icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+    </button>
     <a class="btn-support" href="https://buymeacoffee.com/vike8h" target="_blank" rel="noopener" aria-label="Support CoffeeShare development on Buy Me a Coffee"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg> Support</a>
   </div>
 </header>
 
-<main>
+<main id="main" tabindex="-1">
 
   <!-- HERO -->
   <div class="hero">
     <div class="hero-glow" aria-hidden="true"></div>
-    <h1 class="hero-headline">Send Files.<br><span class="accent">On the House.</span></h1>
+    <h1 class="hero-headline">Send files.<br><span class="accent">On the house.</span></h1>
     <p class="hero-sub">Pick a file. Share the link or QR. The receiver downloads directly from your device. Nothing is stored, nothing is billed.</p>
   </div>
 
-  <!-- MODE PICKER -->
-  <div>
-    <p class="section-label" style="margin-bottom:10px;">How Are You Connected?</p>
-    <div class="mode-picker" role="radiogroup" aria-label="Transfer mode">
-      <button class="mode-btn active-inet" id="mode-inet" onclick="switchMode('inet')" role="radio" aria-checked="true">
-        <span class="mode-btn-label"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/><path d="M2 12h20"/></svg> Internet</span>
-        <span class="mode-btn-sub">Works anywhere, any network</span>
-      </button>
-      <button class="mode-btn" id="mode-local" onclick="switchMode('local')" role="radio" aria-checked="false">
-        <span class="mode-btn-label"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.55a11 11 0 0 1 14 0"/><path d="M8.5 16.5a6 6 0 0 1 7 0"/><path d="M2 8.82a16 16 0 0 1 20 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg> Local WiFi</span>
-        <span class="mode-btn-sub">Same network, no internet needed</span>
-      </button>
-    </div>
-  </div>
-
-  <!-- DIRECTION TABS -->
-  <div class="dir-tabs" role="tablist" aria-label="Send or receive">
+  <!-- MAIN TABS -->
+  <div class="dir-tabs" role="tablist" aria-label="Send, receive or view recent transfers">
     <button class="dir-tab active" id="tab-send" role="tab" aria-selected="true" aria-controls="panel-send" onclick="switchDir('send')"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg> Send</button>
     <button class="dir-tab" id="tab-recv" role="tab" aria-selected="false" aria-controls="panel-recv" onclick="switchDir('recv')"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Receive</button>
+    <button class="dir-tab" id="tab-recent" role="tab" aria-selected="false" aria-controls="panel-recent" onclick="switchDir('recent')"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg> Recent</button>
+  </div>
+
+  <!-- MODE PICKER -->
+  <div class="mode-picker" id="mode-picker" role="radiogroup" aria-label="Connection type">
+    <button class="mode-btn active-inet" id="mode-inet" onclick="switchMode('inet')" role="radio" aria-checked="true">
+      <span class="mode-btn-label"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/><path d="M2 12h20"/></svg> Internet</span>
+      <span class="mode-btn-sub">Works anywhere, any network</span>
+    </button>
+    <button class="mode-btn" id="mode-local" onclick="switchMode('local')" role="radio" aria-checked="false">
+      <span class="mode-btn-label"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.55a11 11 0 0 1 14 0"/><path d="M8.5 16.5a6 6 0 0 1 7 0"/><path d="M2 8.82a16 16 0 0 1 20 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg> Local WiFi</span>
+      <span class="mode-btn-sub">Same network, no internet needed</span>
+    </button>
   </div>
 
   <!-- ===================== SEND PANEL ===================== -->
@@ -1360,34 +1481,6 @@ input::placeholder { color: var(--faint); }
             <button class="push-banner-clear" type="button" onclick="clearPushTarget()">Disconnect</button>
           </div>
 
-          <!-- ID settings -->
-          <div class="config-section" id="inet-id-config">
-            <div style="display:flex;align-items:center;justify-content:space-between;">
-              <span class="config-label">Sender ID</span>
-              <span class="secure-pill" id="secure-pill"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> Randomised</span>
-            </div>
-            <label class="toggle-row">
-              <span class="toggle" aria-label="Use a custom sender ID">
-                <input type="checkbox" id="custom-id-toggle" onchange="onToggleCustomId()">
-                <span class="toggle-track"></span>
-                <span class="toggle-thumb"></span>
-              </span>
-              Custom ID
-            </label>
-            <div class="custom-id-row" id="custom-id-row">
-              <input type="text" id="custom-id-input" placeholder="your-id…" maxlength="32" autocomplete="off" autocapitalize="off" spellcheck="false" oninput="sanitiseId(this)" aria-label="Custom sender ID">
-              <button class="btn btn-mint" style="width:auto;padding:10px 14px;" onclick="applyCustomId()">Save ID</button>
-            </div>
-            <label class="toggle-row">
-              <span class="toggle" aria-label="Add random suffix for security">
-                <input type="checkbox" id="secure-toggle" onchange="onToggleSecure()">
-                <span class="toggle-track"></span>
-                <span class="toggle-thumb"></span>
-              </span>
-              Add random suffix (harder to guess)
-            </label>
-          </div>
-
           <!-- Files vs Text/Link switcher -->
           <div class="kind-tabs" role="tablist" aria-label="What to send">
             <button class="kind-tab active" id="inet-kind-files" type="button" role="tab" aria-selected="true" onclick="switchSendKind('inet','files')">Files</button>
@@ -1400,14 +1493,15 @@ input::placeholder { color: var(--faint); }
             <div class="dropzone" id="dropzone" ondragover="onDrag(event,'dropzone',true)" ondragleave="onDrag(event,'dropzone',false)" ondrop="onDrop(event,'inet')">
               <input type="file" id="file-input" multiple onchange="onFileSelect(this.files,'inet')" aria-label="Choose files to send">
               <div class="dz-icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h5l2 3h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"/></svg></div>
-              <div class="dz-text"><strong>Choose files</strong> or drag them here</div>
+              <div class="dz-cta" aria-hidden="true">Choose files</div>
+              <div class="dz-text">or drag them here</div>
             </div>
 
             <!-- File list (supports multiple files) -->
             <div class="file-pill-list" id="file-pill-list"></div>
 
             <!-- Add more files once a batch is already selected -->
-            <label class="btn-addmore" id="add-more-row" style="display:none;">
+            <label class="btn-addmore" id="add-more-row">
               + Add More Files
               <input type="file" id="file-input-more" multiple onchange="onFileSelect(this.files,'inet')" aria-label="Add more files to send">
             </label>
@@ -1440,6 +1534,37 @@ input::placeholder { color: var(--faint); }
             </div>
           </div>
 
+          <!-- ID settings: optional, so they come last and start closed -->
+          <details class="config-section" id="inet-id-config">
+            <summary>
+              <svg class="icon chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+              Sender ID settings
+              <span class="secure-pill" id="secure-pill">Randomised</span>
+            </summary>
+            <div class="config-body">
+              <label class="toggle-row">
+                <span class="toggle">
+                  <input type="checkbox" id="custom-id-toggle" onchange="onToggleCustomId()">
+                  <span class="toggle-track"></span>
+                  <span class="toggle-thumb"></span>
+                </span>
+                Custom ID
+              </label>
+              <div class="custom-id-row" id="custom-id-row">
+                <input type="text" id="custom-id-input" placeholder="your-id…" maxlength="32" autocomplete="off" autocapitalize="off" spellcheck="false" oninput="sanitiseId(this)" aria-label="Custom sender ID">
+                <button class="btn btn-mint" type="button" style="width:auto;padding:10px 14px;white-space:nowrap;" onclick="applyCustomId()">Save ID</button>
+              </div>
+              <label class="toggle-row">
+                <span class="toggle">
+                  <input type="checkbox" id="secure-toggle" onchange="onToggleSecure()">
+                  <span class="toggle-track"></span>
+                  <span class="toggle-thumb"></span>
+                </span>
+                Add random suffix (harder to guess)
+              </label>
+            </div>
+          </details>
+
         </div>
 
         <!-- TUNNEL BAR (signature element) -->
@@ -1458,18 +1583,6 @@ input::placeholder { color: var(--faint); }
 
     <!-- Local Send -->
     <div class="sub-panel" id="sub-local-send">
-
-      <!-- HOW IT WORKS callout -->
-      <div class="local-how">
-        <div class="local-how-title"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.55a11 11 0 0 1 14 0"/><path d="M8.5 16.5a6 6 0 0 1 7 0"/><path d="M2 8.82a16 16 0 0 1 20 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg> How Local Send Works</div>
-        <ol class="local-steps-list">
-          <li><strong>Step 1.</strong> Choose your files or paste text below.</li>
-          <li><strong>Step 2.</strong> Tap “Open Receive Tab” to open the receiver page in a new tab on this same device, or share the link to another browser tab manually.</li>
-          <li><strong>Step 3.</strong> Everything transfers instantly, no internet needed.</li>
-        </ol>
-        <div class="local-note">Works between tabs on the same device and browser. For different devices on the same WiFi, use the Internet mode with both devices on the same network.</div>
-      </div>
-
       <div class="card">
         <div class="card-body">
 
@@ -1484,14 +1597,15 @@ input::placeholder { color: var(--faint); }
             <div class="dropzone local-dz" id="local-dropzone" ondragover="onDrag(event,'local-dropzone',true)" ondragleave="onDrag(event,'local-dropzone',false)" ondrop="onDrop(event,'local')">
               <input type="file" id="local-file-input" multiple onchange="onFileSelect(this.files,'local')" aria-label="Choose files to send locally">
               <div class="dz-icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="M3.3 7 12 12l8.7-5"/><path d="M12 22V12"/></svg></div>
-              <div class="dz-text"><strong>Step 1. Choose files</strong> or drag them here</div>
+              <div class="dz-cta" aria-hidden="true">Choose files</div>
+              <div class="dz-text">or drag them here</div>
             </div>
 
             <!-- File list (supports multiple files) -->
             <div class="file-pill-list" id="local-file-pill-list"></div>
 
             <!-- Add more files once a batch is already selected -->
-            <label class="btn-addmore" id="local-add-more-row" style="display:none;">
+            <label class="btn-addmore" id="local-add-more-row">
               + Add More Files
               <input type="file" id="local-file-input-more" multiple onchange="onFileSelect(this.files,'local')" aria-label="Add more files to send locally">
             </label>
@@ -1533,6 +1647,17 @@ input::placeholder { color: var(--faint); }
           <span id="local-send-pct"></span>
         </div>
 
+      </div>
+
+      <!-- HOW IT WORKS callout -->
+      <div class="local-how">
+        <div class="local-how-title"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.55a11 11 0 0 1 14 0"/><path d="M8.5 16.5a6 6 0 0 1 7 0"/><path d="M2 8.82a16 16 0 0 1 20 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg> How Local Send Works</div>
+        <ol class="local-steps-list">
+          <li><strong>Step 1.</strong> Choose your files or paste text.</li>
+          <li><strong>Step 2.</strong> Tap “Open Receive Tab” to open the receiver page in a new tab on this same device, or share the link to another browser tab manually.</li>
+          <li><strong>Step 3.</strong> Everything transfers instantly, no internet needed.</li>
+        </ol>
+        <div class="local-note">Works between tabs on the same device and browser. For different devices on the same WiFi, use the Internet mode with both devices on the same network.</div>
       </div>
     </div>
 
@@ -1636,6 +1761,42 @@ input::placeholder { color: var(--faint); }
 
   </div>
 
+  <!-- ===================== RECENT PANEL ===================== -->
+  <div class="panel" id="panel-recent" role="tabpanel" aria-labelledby="tab-recent">
+    <div class="card">
+      <div class="card-body">
+        <div class="recent-head">
+          <h2 class="recent-title" id="recent-title" tabindex="-1">Recent transfers</h2>
+          <p class="recent-sub">This list is saved only in this browser. The files themselves are never kept.</p>
+        </div>
+
+        <div class="recent-toolbar" id="recent-toolbar" hidden>
+          <div class="kind-tabs" role="group" aria-label="Filter transfers">
+            <button class="kind-tab active" type="button" data-recent-filter="all" aria-pressed="true">All</button>
+            <button class="kind-tab" type="button" data-recent-filter="sent" aria-pressed="false">Sent</button>
+            <button class="kind-tab" type="button" data-recent-filter="received" aria-pressed="false">Received</button>
+          </div>
+          <button class="btn-quiet" id="recent-clear" type="button">Clear all</button>
+        </div>
+
+        <div class="recent-undo-row" id="recent-undo-row" hidden>
+          <span id="recent-undo-text" role="status"></span>
+          <button class="btn-quiet" id="recent-undo" type="button">Undo</button>
+        </div>
+
+        <div id="recent-groups"></div>
+        <p class="recent-none" id="recent-none" hidden></p>
+
+        <div class="recent-empty" id="recent-empty">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
+          <h3>No transfers yet</h3>
+          <p>Files and text you send or receive will be listed here.</p>
+          <button class="btn btn-mint" type="button" onclick="switchDir('send'); document.getElementById('tab-send').focus()">Send a file</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
 </main>
 
 <footer class="site-footer">
@@ -1650,6 +1811,7 @@ input::placeholder { color: var(--faint); }
   <p class="site-footer-copy">CoffeeShare · built by <a href="https://t.me/vike8h" target="_blank" rel="noopener">Vikesh</a> · <a href="https://github.com/vike8h/coffeeshare" target="_blank" rel="noopener">GitHub</a></p>
 </footer>
 
+<script src="recent.js"></script>
 <script>
 'use strict';
 
@@ -1669,7 +1831,7 @@ let customIdVal = '';
 let useCustomId = false;
 let useSecure   = false;
 let currentMode = 'inet'; // 'inet' | 'local'
-let currentDir  = 'send'; // 'send' | 'recv'
+let currentDir  = 'send'; // 'send' | 'recv' | 'recent'
 let sendKind    = { inet: 'files', local: 'files' };
 
 let recvChunks = [], recvMeta = null, recvSize = 0;
@@ -1684,6 +1846,7 @@ let localBC = null;
 let localChannelId = null;
 let localRecvBC = null;
 let localRecvTimer = null;
+let localReceiverSeen = false; // a receive tab has asked for this channel's items
 
 const CHUNK = 64 * 1024;
 const MAX_BUFFERED = 4 * 1024 * 1024;
@@ -1717,20 +1880,64 @@ function switchMode(mode) {
   document.getElementById('mode-local').setAttribute('aria-checked', !isInet ? 'true' : 'false');
 
   updateSubPanels();
+  syncRovingFocus();
 }
 
 function switchDir(dir) {
   currentDir = dir;
-  const isSend = dir === 'send';
 
-  document.getElementById('tab-send').className = 'dir-tab ' + (isSend  ? 'active' : '');
-  document.getElementById('tab-recv').className = 'dir-tab ' + (!isSend ? 'active' : '');
-  document.getElementById('tab-send').setAttribute('aria-selected', isSend ? 'true' : 'false');
-  document.getElementById('tab-recv').setAttribute('aria-selected', !isSend ? 'true' : 'false');
+  ['send', 'recv', 'recent'].forEach(d => {
+    const on = d === dir;
+    const tab = document.getElementById('tab-' + d);
+    tab.classList.toggle('active', on);
+    tab.setAttribute('aria-selected', String(on));
+    setShow('panel-' + d, on);
+  });
 
-  setShow('panel-send', isSend);
-  setShow('panel-recv', !isSend);
+  // The connection type has no meaning for the history list.
+  document.getElementById('mode-picker').hidden = dir === 'recent';
+  if (dir === 'recent') Recent.open();
+
+  // Keep #recent in the URL so the screen survives a reload and can be bookmarked.
+  const hash = dir === 'recent' ? '#recent' : '';
+  if (location.hash !== hash) {
+    history.replaceState(history.state, '', location.pathname + location.search + hash);
+  }
+
   updateSubPanels();
+  syncRovingFocus();
+}
+
+// Tab groups are one Tab stop. Arrow keys move inside the group.
+const ROVING = '[role="tablist"], [role="radiogroup"]';
+
+function syncRovingFocus() {
+  document.querySelectorAll(ROVING).forEach(group => {
+    group.querySelectorAll('[role="tab"], [role="radio"]').forEach(item => {
+      const on = (item.getAttribute('aria-selected') || item.getAttribute('aria-checked')) === 'true';
+      item.tabIndex = on ? 0 : -1;
+    });
+  });
+}
+
+function bindRovingFocus() {
+  document.querySelectorAll(ROVING).forEach(group => {
+    group.addEventListener('keydown', e => {
+      const items = Array.from(group.querySelectorAll('[role="tab"], [role="radio"]'));
+      const at = items.indexOf(document.activeElement);
+      if (at < 0) return;
+      let next;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = (at + 1) % items.length;
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = (at - 1 + items.length) % items.length;
+      else if (e.key === 'Home') next = 0;
+      else if (e.key === 'End') next = items.length - 1;
+      else return;
+      e.preventDefault();
+      items[next].click();
+      items[next].focus();
+    });
+  });
+  syncRovingFocus();
 }
 
 function switchSendKind(mode, kind) {
@@ -1751,6 +1958,7 @@ function switchSendKind(mode, kind) {
   }
   if (filesWrap) filesWrap.style.display = isFiles ? 'flex' : 'none';
   if (textWrap)  textWrap.classList.toggle('show', !isFiles);
+  syncRovingFocus();
 }
 
 function updateSubPanels() {
@@ -1920,6 +2128,7 @@ function attachIncomingListeners(activeConn, onCloseExtra) {
       if (currentDir !== 'recv') switchDir('recv');
       if (currentMode !== 'inet') switchMode('inet');
       buildTextCard('recv-list', String(d.text || ''), false);
+      logText('received', 'inet', String(d.text || ''));
       showStatus('recv-status', 'ok', 'Text received below.');
       return;
     }
@@ -1953,6 +2162,7 @@ function attachIncomingListeners(activeConn, onCloseExtra) {
       if (isLast) recvTransferActive = false;
       showStatus('recv-status', 'ok', isLast ? 'Done. All files saved below.' : recvMeta.name + ' saved. Receiving the next file…');
       buildDownload('recv-list', recvChunks, recvMeta, false);
+      logFile('received', 'inet', recvMeta, true);
       recvChunks = [];
       recvMeta = null;
       recvSize = 0;
@@ -1963,6 +2173,7 @@ function attachIncomingListeners(activeConn, onCloseExtra) {
   activeConn.on('close', () => {
     if (conn !== activeConn) return;
     if (recvTransferActive) {
+      if (recvMeta) logFile('received', 'inet', recvMeta, false);
       recvTransferActive = false;
       recvChunks = [];
       recvMeta = null;
@@ -1974,6 +2185,8 @@ function attachIncomingListeners(activeConn, onCloseExtra) {
 
   activeConn.on('error', () => {
     if (conn !== activeConn) return;
+    if (recvTransferActive && recvMeta) logFile('received', 'inet', recvMeta, false);
+    recvMeta = null;
     recvTransferActive = false;
     showStatus(targetReceiverId ? 'send-status' : 'recv-status', 'err', 'Connection error. Check the ID and try again.');
   });
@@ -1989,7 +2202,7 @@ function renderReceiveQr(pid) {
   const qrCanvas = document.getElementById('recv-qr-canvas');
   if (!card || !idEl || !linkEl || !qrCanvas) return;
 
-  const link = location.href.split('?')[0] + '?sid=' + encodeURIComponent(pid);
+  const link = location.href.split(/[?#]/)[0] + '?sid=' + encodeURIComponent(pid);
   idEl.textContent = pid;
   linkEl.textContent = link;
   qrCanvas.innerHTML = '';
@@ -2091,6 +2304,7 @@ function sendTextItem(mode) {
   if (mode === 'inet') {
     if (conn && conn.open) {
       conn.send({ type: 'text', text, ts: Date.now() });
+      logText('sent', 'inet', text);
       showStatus('send-status', 'ok', 'Text sent to receiver.');
       input.value = '';
       onTextInput('inet');
@@ -2107,14 +2321,15 @@ function sendTextItem(mode) {
       showStatus('send-status', 'ok', 'Text queued (' + pendingTexts.length + '). Share the link or QR to deliver.');
     }
   } else {
-    localPendingTexts.push(text);
     input.value = '';
     onTextInput('local');
-    if (localBC) {
+    if (localBC && localReceiverSeen) {
       localBC.postMessage({ type: 'text', text, ts: Date.now() });
+      logText('sent', 'local', text);
       showStatus('local-send-status', 'local-ok', 'Text sent to receive tab.');
     } else {
-      startLocalServer(localSelectedFiles);
+      localPendingTexts.push(text);
+      if (!localBC) startLocalServer(localSelectedFiles);
       showStatus('local-send-status', 'local-ok', 'Text ready. Open the receive tab to deliver.');
     }
   }
@@ -2125,8 +2340,21 @@ function flushPendingTexts(activeConn) {
   while (pendingTexts.length) {
     const t = pendingTexts.shift();
     activeConn.send({ type: 'text', text: t, ts: Date.now() });
+    logText('sent', 'inet', t);
   }
   showStatus('send-status', 'ok', 'Text delivered to receiver.');
+}
+
+// ============================================================
+// RECENT TRANSFERS LOG
+// ============================================================
+function logFile(dir, mode, file, ok) {
+  Recent.add({ dir, mode, ok, kind: 'file', name: file.name, size: file.size });
+}
+
+// Only the length of a message is saved, never the message.
+function logText(dir, mode, text) {
+  Recent.add({ dir, mode, ok: true, kind: extractSafeHttpUrl(text) ? 'link' : 'text', size: text.length });
 }
 
 function extractSafeHttpUrl(text) {
@@ -2292,7 +2520,7 @@ function removeFile(mode, idx) {
 // ============================================================
 function revealShareBlock(id) {
   document.getElementById('share-block').classList.add('show');
-  const link = location.href.split('?')[0] + '?rid=' + encodeURIComponent(id);
+  const link = location.href.split(/[?#]/)[0] + '?rid=' + encodeURIComponent(id);
   document.getElementById('share-link').textContent = link;
   const qrCanvas = document.getElementById('qr-canvas');
   qrCanvas.innerHTML = '';
@@ -2416,6 +2644,7 @@ function sendFiles() {
 
 async function sendFilesLoop(files, activeConn, runId) {
   const isCancelled = () => runId !== inetSendRunId || !activeConn || !activeConn.open;
+  let inFlight = null; // file being sent right now, so a stop can be logged
   try {
     for (let idx = 0; idx < files.length; idx++) {
       if (isCancelled()) return;
@@ -2424,6 +2653,7 @@ async function sendFilesLoop(files, activeConn, runId) {
       const total = file.size;
       const label = files.length > 1 ? '(' + (idx + 1) + '/' + files.length + ') ' + file.name : file.name;
 
+      inFlight = file;
       activeConn.send({
         type: 'meta',
         name: file.name,
@@ -2469,6 +2699,8 @@ async function sendFilesLoop(files, activeConn, runId) {
 
       if (isCancelled()) return;
       activeConn.send({ type: 'done' });
+      inFlight = null;
+      logFile('sent', 'inet', file, true);
       setTunnel('send', 100, '');
     }
 
@@ -2480,6 +2712,8 @@ async function sendFilesLoop(files, activeConn, runId) {
     if (runId !== inetSendRunId) return;
     sendTransferActive = false;
     showStatus('send-status', 'err', 'Transfer failed. Check the connection and try again.');
+  } finally {
+    if (inFlight) logFile('sent', 'inet', inFlight, false);
   }
 }
 
@@ -2717,15 +2951,19 @@ function setupBC(files) {
   if (localBC) { try { localBC.close(); } catch(e) {} }
   const bc = new BroadcastChannel(localChannelId);
   localBC = bc;
+  localReceiverSeen = false;
 
   bc.onmessage = evt => {
     const d = evt.data;
     if (!d || d.type !== 'request') return;
+    localReceiverSeen = true;
     const runId = ++localSendRunId;
     showStatus('local-send-status', 'local', 'Receiver connected. Sending…');
     if (localPendingTexts.length) {
       while (localPendingTexts.length) {
-        bc.postMessage({ type: 'text', text: localPendingTexts.shift(), ts: Date.now() });
+        const text = localPendingTexts.shift();
+        bc.postMessage({ type: 'text', text, ts: Date.now() });
+        logText('sent', 'local', text);
       }
     }
     if (files.length) {
@@ -2745,6 +2983,7 @@ function setupBC(files) {
 
 async function sendLocalFilesLoop(files, bc, runId) {
   const isCancelled = () => runId !== localSendRunId || localBC !== bc;
+  let inFlight = null; // file being sent right now, so a stop can be logged
   try {
     for (let idx = 0; idx < files.length; idx++) {
       if (isCancelled()) return;
@@ -2755,6 +2994,7 @@ async function sendLocalFilesLoop(files, bc, runId) {
 
       showTunnel('local-send', label);
       setTunnel('local-send', total === 0 ? 100 : 0, '');
+      inFlight = file;
       bc.postMessage({
         type: 'meta',
         name: file.name,
@@ -2788,6 +3028,8 @@ async function sendLocalFilesLoop(files, bc, runId) {
 
       if (isCancelled()) return;
       bc.postMessage({ type: 'done' });
+      inFlight = null;
+      logFile('sent', 'local', file, true);
       setTunnel('local-send', 100, '');
     }
 
@@ -2797,6 +3039,8 @@ async function sendLocalFilesLoop(files, bc, runId) {
   } catch (err) {
     if (isCancelled()) return;
     showStatus('local-send-status', 'err', 'Local transfer failed. Keep both tabs open and try again.');
+  } finally {
+    if (inFlight) logFile('sent', 'local', inFlight, false);
   }
 }
 
@@ -2844,6 +3088,7 @@ function handleLocalParam(channelId) {
 
     if (d.type === 'text') {
       buildTextCard('local-recv-list', String(d.text || ''), true);
+      logText('received', 'local', String(d.text || ''));
       showStatus('local-recv-status', 'local-ok', 'Text received below.');
       return;
     }
@@ -2871,6 +3116,7 @@ function handleLocalParam(channelId) {
       const isLast = !(typeof rMeta.count === 'number') || rMeta.index >= rMeta.count - 1;
       showStatus('local-recv-status', 'local-ok', isLast ? 'Done. Tap Save file to download.' : rMeta.name + ' ready. Receiving the next file…');
       buildDownload('local-recv-list', rChunks, rMeta, true);
+      logFile('received', 'local', rMeta, true);
       rChunks = [];
       rMeta = null;
       rSize = 0;
@@ -3057,9 +3303,15 @@ function escHtml(s) {
 function boot() {
   bindEnterShortcuts();
   initLocalIP();
+  bindRovingFocus();
+  Recent.init();
   updateSubPanels();
   initPeer();
   checkUrlParams();
+  if (location.hash === '#recent') switchDir('recent');
+  window.addEventListener('hashchange', () => {
+    if (location.hash === '#recent') switchDir('recent');
+  });
 }
 
 boot();

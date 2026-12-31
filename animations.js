@@ -20,16 +20,16 @@
       clearProps: 'opacity,transform,translate,rotate,scale,transition',
     });
 
-    // Rising steam on the coffee cup logo.
+    // Rising steam on the coffee cup logo. Stops within 5 seconds.
     const steam = gsap.utils.toArray('.wordmark path[stroke]');
     if (steam.length) {
       gsap.to(steam, {
         y: -1.5,
         opacity: 0.3,
-        duration: 1.2,
+        duration: 1,
         ease: 'sine.inOut',
         stagger: 0.35,
-        repeat: -1,
+        repeat: 3,
         yoyo: true,
       });
     }

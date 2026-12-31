@@ -1,70 +1,18 @@
-/* ============================================================
-   DESIGN TOKENS — Vercel Geist system (matches index.html)
-   ============================================================ */
+/* Styles for the secondary pages. Colours and shared parts live in theme.css. */
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-:root {
-  --ink:             #171717;
-  --canvas:          #fafafa;
-  --canvas-elevated: #ffffff;
-  --hairline:        #ebebeb;
-  --hairline-soft:   #f2f2f2;
-  --body-c:          #4d4d4d;
-  --mute:            #8f8f8f;
-  --faint:           #a1a1a1;
-  --on-primary:      #ffffff;
-
-  --link:            #0070f3;
-  --link-deep:       #0761d1;
-  --link-soft:       #d3e5ff;
-
-  --violet:          #7928ca;
-  --violet-deep:     #5e1fa0;
-  --violet-soft:     #ecdffb;
-
-  --error:           #ee0000;
-  --error-deep:      #c50000;
-  --warning:         #f5a623;
-  --warning-soft:    #ffefcf;
-
-  --grad-mesh: linear-gradient(120deg, #007cf0 0%, #7928ca 45%, #ff0080 75%, #f9cb28 100%);
-
-  --radius-sm:   6px;
-  --radius-md:   12px;
-  --radius-lg:   16px;
-  --radius-pill: 100px;
-
-  --display: 'Geist', Inter, Arial, sans-serif;
-  --body:    'Geist', Inter, Arial, sans-serif;
-  --mono:    'Geist Mono', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
-  }
-}
-
-html { font-size: 16px; color-scheme: light; }
+html { font-size: 16px; }
 
 body {
   background: var(--canvas);
   color: var(--ink);
   font-family: var(--body);
-  min-height: 100vh;
   display: flex;
   flex-direction: column;
   align-items: center;
   overflow-x: hidden;
   -webkit-tap-highlight-color: transparent;
-}
-
-:focus-visible {
-  outline: 2px solid var(--link);
-  outline-offset: 3px;
-  border-radius: 4px;
 }
 
 button, a, input {
@@ -89,6 +37,7 @@ header {
 }
 
 .wordmark {
+  color: var(--ink);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -512,9 +461,15 @@ a.inline:hover { color: var(--link-deep); }
   transition: border-color 0.15s;
 }
 
-.custom-amt-input:focus {
+.custom-amt-input:focus-visible {
   border-color: var(--link);
-  outline: none;
+  outline-offset: 0;
+}
+
+/* Below 16px, iOS zooms the page when an input gets focus */
+@media (pointer: coarse) {
+  .custom-amt-input { font-size: 16px; }
+  .amount-btn, .btn-back, .btn-copy-upi { min-height: 44px; }
 }
 
 .divider {
@@ -661,7 +616,7 @@ a.inline:hover { color: var(--link-deep); }
   header { padding: 0 40px; height: 64px; }
   main { max-width: 560px; padding: 48px 24px 56px; }
   .site-footer { max-width: 560px; padding: 28px 24px 48px; }
-  h1 { font-size: 32px; }
+  h1 { font-size: 40px; letter-spacing: -1.4px; }
   .lede { font-size: 15px; }
 }
 
@@ -670,18 +625,6 @@ a.inline:hover { color: var(--link-deep); }
   main {
     max-width: 620px;
     padding: 40px 32px 48px;
-    margin-top: 32px;
-    margin-bottom: 16px;
-    background: var(--canvas-elevated);
-    border: 1px solid var(--hairline);
-    border-radius: var(--radius-lg);
-    box-shadow: 0px 2px 2px rgba(0, 0, 0, 0.04), 0px 8px 16px -4px rgba(0, 0, 0, 0.06);
-  }
-  main .card,
-  main .reason-card,
-  main .support-card,
-  main .contact-row {
-    background: var(--canvas);
   }
   .site-footer {
     max-width: 620px;
