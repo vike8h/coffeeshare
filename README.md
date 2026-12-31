@@ -78,3 +78,7 @@ Cloudflare Pages publishes every push to `main`. Other branches get a preview li
 - Found a bug or have an idea? [Open an issue](https://github.com/vike8h/coffeeshare/issues/new/choose).
 - Found a security problem? Read [SECURITY.md](SECURITY.md).
 - Like it? [Buy me a coffee](https://buymeacoffee.com/vike8h).
+
+## License
+
+[MIT](LICENSE)
