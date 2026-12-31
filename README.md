@@ -2,19 +2,19 @@
 
 Device-to-device file transfer web app migrated from `https://coffeeshare.pages.dev`.
 
-## Pages
+## Files
 
-- `index.html` — Main CoffeeShare app (PeerJS WebRTC Internet transfer + same-device `BroadcastChannel` local transfer + QR code sharing)
-- `about.html` — About page
-- `faq.html` — Frequently asked questions
-- `support.html` — Support page
-- `contact.html` — Contact page
-- `privacy.html` — Privacy policy
-- `terms.html` — Terms of service
-- `pages.css`: styles for the six secondary pages
-- `theme.css`: colours for light and dark mode, plus shared parts, used by every page
-- `theme.js`: light and dark mode button. Follows the device setting until the visitor picks a mode
-- `recent.js`: Recent transfers screen. Keeps the last 100 transfer details in `localStorage`, never file data or message text
+| Path | What it does |
+|---|---|
+| `index.html` | The app: Send, Receive and Recent |
+| `about.html`, `faq.html`, `support.html`, `contact.html`, `privacy.html`, `terms.html` | Secondary pages |
+| `css/base.css` | Colours for light and dark mode, header, footer and page entrance. Used by every page |
+| `css/home.css` | Styles for `index.html` |
+| `css/pages.css` | Styles for the secondary pages |
+| `js/theme.js` | Light and dark mode button. Loads first so the page never flashes the wrong colours |
+| `js/app.js` | Transfers: PeerJS (WebRTC) for Internet, `BroadcastChannel` for tabs on one device |
+| `js/recent.js` | Recent transfers list and the Find button. Details stay in the browser, never file data or message text |
+| `_headers` | Security headers for Cloudflare Pages |
 
 ## Local Preview
 
@@ -25,6 +25,8 @@ python3 -m http.server 8080
 ```
 
 ## Deploy to Cloudflare Pages
+
+Every push to `main` goes live. Other branches get a preview link.
 
 - **Framework preset:** None
 - **Build command:** *(leave empty)*

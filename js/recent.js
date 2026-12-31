@@ -2,7 +2,7 @@
 // Saves name, size, time, direction and result. Never saves file data or message text.
 // Where the browser allows it (Chrome, Edge), it also keeps a file handle: a pointer to the
 // file on disk, not a copy, so the Find button can open the right folder later.
-// Uses fmtSize, fileTypeIcon, ICON_X, saveBlob and fallbackCopy from index.html.
+// Uses fmtSize, fileTypeIcon, ICON_X, saveBlob and fallbackCopy from app.js.
 const Recent = (() => {
   const KEY = 'coffeeshare-recent';
   const SEEN_KEY = 'coffeeshare-recent-seen';
