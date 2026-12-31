@@ -1,28 +1,37 @@
 # CoffeeShare
 
-Device-to-device file transfer web app migrated from `https://coffeeshare.pages.dev`.
+Send files and text straight from one browser to another. No sign up, and files are never uploaded to a server.
 
-## Pages
+Live: https://coffeeshare.pages.dev
 
-- `index.html` — Main CoffeeShare app (PeerJS WebRTC Internet transfer + same-device `BroadcastChannel` local transfer + QR code sharing)
-- `about.html` — About page
-- `faq.html` — Frequently asked questions
-- `support.html` — Support page
-- `contact.html` — Contact page
-- `privacy.html` — Privacy policy
-- `terms.html` — Terms of service
-- `pages.css` — Shared Vercel Geist stylesheet for the six secondary pages
+## How it works
 
-## Local Preview
+- **Internet mode:** WebRTC through [PeerJS](https://peerjs.com), using public STUN servers only (no TURN relay, so some strict networks cannot connect).
+- **This device mode:** `BroadcastChannel` between two tabs of the same browser. Works offline once the page is open.
+- **Recent transfers:** the last 10 entries are kept in `localStorage`. File contents and plain text are held in memory only and are gone when the tab closes.
 
-This is a static site with no build step. Serve the repository root with any static HTTP server:
+## Files
+
+| Path | What it is |
+| --- | --- |
+| `index.html` | Main app |
+| `css/home.css`, `js/app.js` | Home page styles and transfer logic |
+| `js/recent.js` | Recent transfers list with Open and Copy |
+| `js/animations.js` | GSAP animations, used on all pages |
+| `css/pages.css` | Styles for the other pages |
+| `about.html`, `faq.html`, `support.html`, `contact.html`, `privacy.html`, `terms.html` | Information pages |
+| `_headers` | Security headers for Cloudflare Pages |
+
+## Run locally
+
+There is no build step.
 
 ```bash
 python3 -m http.server 8080
 ```
 
-## Deploy to Cloudflare Pages
+## Deploy
 
-- **Framework preset:** None
-- **Build command:** *(leave empty)*
-- **Build output directory:** `.` (root)
+Cloudflare Pages is connected to this repository. A push to `main` goes live, and other branches get a preview URL.
+
+Build command and build output directory are both left empty.
