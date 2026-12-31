@@ -99,6 +99,36 @@ body { min-height: 100dvh; }
 
 main:focus { outline: none; } /* only focused by the skip link */
 
+/* Recent transfers link in the header */
+.header-recent {
+  min-width: 40px;
+  height: 40px;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-shrink: 0;
+  border-radius: var(--radius-pill);
+  color: var(--body-c);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background-color 0.15s, color 0.15s;
+}
+
+.header-recent .icon { font-size: 16px; }
+.header-recent:hover,
+.header-recent[aria-current] { background: var(--hairline-soft); color: var(--ink); }
+
+/* Phones: icons only, so everything fits */
+@media (max-width: 480px) {
+  .header-label { display: none; }
+  .header-right { gap: 4px !important; }
+  .header-recent { padding: 0; }
+  .header-recent .icon { font-size: 18px; }
+}
+
 /* Light and dark mode button */
 .theme-toggle {
   width: 40px;

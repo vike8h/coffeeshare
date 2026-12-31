@@ -5,6 +5,7 @@
 // Uses fmtSize, fileTypeIcon, ICON_X, saveBlob and fallbackCopy from index.html.
 const Recent = (() => {
   const KEY = 'coffeeshare-recent';
+  const SEEN_KEY = 'coffeeshare-recent-seen';
   const MAX = 100;
 
   const ICONS = {
@@ -12,6 +13,8 @@ const Recent = (() => {
     link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>'
   };
 
+  let isOpen = false;
+  let seenAt = 0;         // when the Recent tab was last open
   let memory = [];        // used when the browser blocks storage
   let filter = 'all';     // 'all' | 'sent' | 'received'
   let removed = [];       // last removal, kept so it can be undone
@@ -287,8 +290,26 @@ const Recent = (() => {
     setTimeout(() => URL.revokeObjectURL(url), 60000);
   }
 
+  function markSeen() {
+    seenAt = Date.now();
+    try { localStorage.setItem(SEEN_KEY, String(seenAt)); } catch (e) {}
+  }
+
+  function renderBadge(all) {
+    try { seenAt = Number(localStorage.getItem(SEEN_KEY)) || seenAt; } catch (e) {}
+    const count = all.filter((t) => t.at > seenAt).length;
+    const badge = $('recent-badge');
+    badge.hidden = !count;
+    badge.textContent = count > 9 ? '9+' : String(count);
+    const tab = $('tab-recent');
+    if (count) tab.setAttribute('aria-label', 'Recent, ' + count + ' new');
+    else tab.removeAttribute('aria-label');
+  }
+
   function render() {
     const all = load();
+    if (isOpen) markSeen();
+    renderBadge(all);
     const shown = filter === 'all' ? all : all.filter((t) => t.dir === filter);
 
     document.querySelectorAll('[data-recent-filter]').forEach((btn) => {
@@ -330,11 +351,16 @@ const Recent = (() => {
 
   // Called each time the Recent tab opens.
   function open() {
+    isOpen = true;
     removed = [];
     openId = null;
     note = '';
     render();
     loadHandles();
+  }
+
+  function close() {
+    isOpen = false;
   }
 
   function init() {
@@ -346,10 +372,11 @@ const Recent = (() => {
     // Another tab added or removed something.
     window.addEventListener('storage', (e) => {
       if (e.key === KEY || e.key === null) { render(); loadHandles(); }
+      else if (e.key === SEEN_KEY) renderBadge(load());
     });
     render();
     loadHandles();
   }
 
-  return { add, markSaved, open, init };
+  return { add, markSaved, open, close, init };
 })();
