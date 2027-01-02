@@ -63,9 +63,10 @@ test('nothing is sent before the receiver says it is ready', async ({ newDevice 
 
 test('still works with an older tab that never says ready', async ({ newDevice }) => {
   const oldTab = () => { whenReady = () => {}; };
-  const { receiver } = await connect(newDevice, [file('a.txt', 'a')], () => {}, oldTab);
+  const { sender, receiver } = await connect(newDevice, [file('a.txt', 'a')], () => {}, oldTab);
   await expect(receiver.locator('.recv-item')).toHaveCount(1);
   await expect(receiver.locator('#recv-status-text')).toContainText('Done');
+  await expect(sender.locator('#send-status-text')).toContainText('File sent'); // it cannot wait for an answer
 });
 
 test('scanning the code on the receiving screen pushes files to it', async ({ newDevice }) => {
@@ -98,6 +99,73 @@ test('a transfer that is cut off is logged as stopped on both sides', async ({ n
   await expect(rows(sender)).toContainText('Send stopped');
   await receiver.locator('#tab-recent').click();
   await expect(rows(receiver)).toContainText('Receive stopped');
+});
+
+// The receiver gets everything but keeps its answers back until release() runs.
+const holdAnswers = () => {
+  const original = whenReady;
+  const held = [];
+  whenReady = (c, start) => {
+    const send = c.send.bind(c);
+    c.send = (m) => (m.type === 'got' ? held.push(() => send(m)) : send(m));
+    original(c, start);
+  };
+  window.release = () => held.splice(0).forEach((go) => go());
+};
+
+test('sent is shown only after the receiver has the file', async ({ newDevice }) => {
+  const { sender, receiver } = await connect(newDevice, [file('a.txt', 'a'), file('b.txt', 'b')], () => {}, holdAnswers);
+  const status = sender.locator('#send-status-text');
+  await expect(receiver.locator('.recv-item')).toHaveCount(2);
+  await expect(status).toContainText('Almost done');
+  await expect(rows(sender)).toHaveCount(0);
+  await expect(sender.locator('#send-tunnel')).not.toHaveClass(/done/);
+  await receiver.evaluate(() => release());
+  await expect(status).toContainText('All 2 files sent');
+  await expect(sender.locator('#send-tunnel')).toHaveClass(/done/);
+  await expect(rows(sender)).toHaveCount(2);
+
+  await sender.locator('#inet-kind-text').click();
+  await sender.locator('#inet-text-input').fill('a note');
+  await sender.locator('#inet-send-text-btn').click();
+  await expect(receiver.locator('.text-recv-body')).toHaveText('a note');
+  await expect(status).toContainText('Sending text');
+  await receiver.evaluate(() => conn.close());
+  await expect(status).toContainText('before the text arrived');
+  await sender.locator('#tab-recent').click();
+  await expect(rows(sender).first()).toContainText('Send stopped');
+});
+
+test('a receiver that leaves at the very end is not counted as sent', async ({ newDevice }) => {
+  const { sender, receiver } = await connect(newDevice, [file('a.txt', 'a')], () => {}, holdAnswers);
+  await expect(sender.locator('#send-status-text')).toContainText('Almost done');
+  await receiver.evaluate(() => conn.close());
+  await expect(sender.locator('#send-status-text')).toContainText('disconnected');
+  await sender.locator('#tab-recent').click();
+  await expect(rows(sender)).toHaveText([/Send stopped/]);
+});
+
+test('closing the local receive tab early is not counted as sent', async ({ newDevice }) => {
+  const page = await newDevice();
+  await page.goto('/');
+  await page.evaluate(() => { yieldTick = () => new Promise((done) => setTimeout(done, 200)); });
+  await page.locator('#mode-local').click();
+  await page.setInputFiles('#local-file-input', file('big.bin', Buffer.alloc(8e6, 1)));
+  const open = () => Promise.all([page.waitForEvent('popup'), page.locator('#local-step2 button').first().click()]);
+  const [tab] = await open();
+  await expect(tab.locator('#local-recv-status-text')).toContainText('Receiving');
+  await tab.close({ runBeforeUnload: true });
+  await expect(page.locator('#local-send-status-text')).toContainText('was closed');
+  await expect(rows(page)).toHaveCount(1);
+
+  // A new receive tab gets the whole file.
+  await page.evaluate(() => { yieldTick = () => new Promise((done) => setTimeout(done)); });
+  const [again] = await open();
+  await expect(again.locator('.recv-item')).toHaveCount(1);
+  await expect(page.locator('#local-send-status-text')).toContainText('Sent.');
+  await page.locator('#tab-recent').click();
+  await page.locator('[data-recent-filter=sent]').click(); // both tabs share one list
+  await expect(rows(page)).toHaveText([/Sent/, /Send stopped/]);
 });
 
 test('local mode delivers text and files to another tab', async ({ newDevice }) => {

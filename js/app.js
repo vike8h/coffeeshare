@@ -332,6 +332,29 @@ function initPeer() {
   peer.on('error', handlePeerError);
 }
 
+// Sending only puts data on its way. Each file and text carries an id, and the other side
+// answers { type: 'got', id } once it really has it. Only then is it shown and logged as sent.
+let lastSendId = 0;
+const nextSendId = () => 's' + (++lastSendId);
+
+function makeDeliveries() {
+  const waiting = new Map(); // id -> function called with true (arrived) or false (lost)
+  const settle = (id, ok) => {
+    const done = waiting.get(id);
+    waiting.delete(id);
+    if (done) done(ok);
+  };
+  return {
+    answers: false, // older open tabs never answer, so for them "on its way" has to do
+    expect(id, log) {
+      if (!this.answers) { log(true); return Promise.resolve(true); }
+      return new Promise(resolve => waiting.set(id, ok => { log(ok); resolve(ok); }));
+    },
+    got: id => settle(id, true),
+    lost: () => [...waiting.keys()].forEach(id => settle(id, false))
+  };
+}
+
 // The first message sent right after a connection opens can get lost, because the other
 // browser may not be listening yet. So each side says "ready" when it opens, and nothing
 // else is sent until the other side has said it. READY_WAIT covers older open tabs that never do.
@@ -339,18 +362,22 @@ const READY_WAIT = 1500;
 
 function whenReady(c, start) {
   let heard = false;
+  c.deliveries = makeDeliveries();
+  c.on('close', c.deliveries.lost);
   const go = () => {
     if (c.isReady || !c.open || conn !== c) return;
     c.isReady = true;
     start();
   };
   c.on('data', d => {
+    if (d && d.type === 'got') c.deliveries.got(d.id);
     if (!d || d.type !== 'ready') return;
     heard = true;
+    c.deliveries.answers = !!d.answers;
     go();
   });
   c.on('open', () => {
-    c.send({ type: 'ready' });
+    c.send({ type: 'ready', answers: true });
     if (heard) go();
     else setTimeout(go, READY_WAIT);
   });
@@ -367,6 +394,7 @@ function attachIncomingListeners(activeConn, onCloseExtra) {
       if (currentDir !== 'recv') switchDir('recv');
       if (currentMode !== 'inet') switchMode('inet');
       buildTextCard('recv-list', String(d.text || ''), false);
+      if (d.id) activeConn.send({ type: 'got', id: d.id });
       logText('received', 'inet', String(d.text || ''));
       showStatus('recv-status', 'ok', 'Text received below.');
       return;
@@ -401,6 +429,7 @@ function attachIncomingListeners(activeConn, onCloseExtra) {
       if (isLast) recvTransferActive = false;
       showStatus('recv-status', 'ok', isLast ? 'Done. All files saved below.' : recvMeta.name + ' saved. Receiving the next file…');
       buildDownload('recv-list', recvChunks, recvMeta, false);
+      if (recvMeta.id) activeConn.send({ type: 'got', id: recvMeta.id });
       recvChunks = [];
       recvMeta = null;
       recvSize = 0;
@@ -542,23 +571,16 @@ function onTextInput(mode) {
 
 function sendTextItem(mode) {
   const input = document.getElementById(mode + '-text-input');
-  const btn   = document.getElementById(mode + '-send-text-btn');
   if (!input) return;
   const text = input.value.trim();
   if (!text) return;
 
   if (mode === 'inet') {
     if (conn && conn.open && conn.isReady) {
-      conn.send({ type: 'text', text, ts: Date.now() });
-      logText('sent', 'inet', text);
-      showStatus('send-status', 'ok', 'Text sent to receiver.');
+      pendingTexts.push(text);
+      flushPendingTexts(conn);
       input.value = '';
       onTextInput('inet');
-      if (btn) {
-        const orig = btn.textContent;
-        btn.textContent = 'Sent!';
-        setTimeout(() => { btn.textContent = orig; }, 1400);
-      }
     } else {
       pendingTexts.push(text);
       input.value = '';
@@ -570,9 +592,7 @@ function sendTextItem(mode) {
     input.value = '';
     onTextInput('local');
     if (localBC && localReceiverSeen) {
-      localBC.postMessage({ type: 'text', text, ts: Date.now() });
-      logText('sent', 'local', text);
-      showStatus('local-send-status', 'local-ok', 'Text sent to receive tab.');
+      sendLocalTexts(localBC, [text]);
     } else {
       localPendingTexts.push(text);
       if (!localBC) startLocalServer(localSelectedFiles);
@@ -585,10 +605,15 @@ function flushPendingTexts(activeConn) {
   if (!activeConn || !activeConn.open || !pendingTexts.length) return;
   while (pendingTexts.length) {
     const t = pendingTexts.shift();
-    activeConn.send({ type: 'text', text: t, ts: Date.now() });
-    logText('sent', 'inet', t);
+    const id = nextSendId();
+    showStatus('send-status', 'live', 'Sending text…');
+    activeConn.send({ type: 'text', id, text: t, ts: Date.now() });
+    activeConn.deliveries.expect(id, ok => logText('sent', 'inet', t, ok)).then(ok => {
+      if (sendTransferActive || conn !== activeConn) return; // the status row is about something newer
+      if (ok) showStatus('send-status', 'ok', 'Text delivered to receiver.');
+      else showStatus('send-status', 'err', 'Receiver disconnected before the text arrived.');
+    });
   }
-  showStatus('send-status', 'ok', 'Text delivered to receiver.');
 }
 
 // ============================================================
@@ -601,8 +626,8 @@ function logFile(dir, mode, file, ok, blob) {
 }
 
 // Only the length of a message is saved, never the message.
-function logText(dir, mode, text) {
-  Recent.add({ dir, mode, ok: true, kind: extractSafeHttpUrl(text) ? 'link' : 'text', size: text.length });
+function logText(dir, mode, text, ok = true) {
+  Recent.add({ dir, mode, ok, kind: extractSafeHttpUrl(text) ? 'link' : 'text', size: text.length });
 }
 
 function extractSafeHttpUrl(text) {
@@ -926,6 +951,7 @@ function sendFiles() {
 async function sendFilesLoop(files, activeConn, runId) {
   const isCancelled = () => runId !== inetSendRunId || !activeConn || !activeConn.open;
   let inFlight = null; // file being sent right now, so a stop can be logged
+  const arrivals = [];
   try {
     for (let idx = 0; idx < files.length; idx++) {
       if (isCancelled()) return;
@@ -935,8 +961,10 @@ async function sendFilesLoop(files, activeConn, runId) {
       const label = files.length > 1 ? '(' + (idx + 1) + '/' + files.length + ') ' + file.name : file.name;
 
       inFlight = file;
+      const id = nextSendId();
       activeConn.send({
         type: 'meta',
+        id,
         name: file.name,
         size: total,
         mime: file.type || '',
@@ -981,11 +1009,14 @@ async function sendFilesLoop(files, activeConn, runId) {
       if (isCancelled()) return;
       activeConn.send({ type: 'done' });
       inFlight = null;
-      logFile('sent', 'inet', file, true);
+      arrivals.push(activeConn.deliveries.expect(id, ok => logFile('sent', 'inet', file, ok)));
       setTunnel('send', 100, '');
     }
 
     if (isCancelled()) return;
+    showStatus('send-status', 'live', 'Almost done. Waiting for the receiver to get everything…');
+    const arrived = await Promise.all(arrivals);
+    if (isCancelled() || arrived.includes(false)) return; // the close handler shows what happened
     sendTransferActive = false;
     const n = files.length;
     showStatus('send-status', 'ok', n > 1 ? 'All ' + n + ' files sent. The receiver can now download them.' : 'File sent. The receiver can now download it.');
@@ -1261,29 +1292,56 @@ function startLocalServer(files) {
   setupBC(files.slice());
 }
 
+function closeLocalBC() {
+  if (!localBC) return;
+  const bc = localBC;
+  localBC = null;
+  bc.deliveries.lost();
+  try { bc.close(); } catch(e) {}
+}
+
+function sendLocalTexts(bc, texts) {
+  const arrivals = texts.map(text => {
+    const id = nextSendId();
+    bc.postMessage({ type: 'text', id, text, ts: Date.now() });
+    return bc.deliveries.expect(id, ok => logText('sent', 'local', text, ok));
+  });
+  Promise.all(arrivals).then(arrived => {
+    if (localBC !== bc || bc.busy) return; // the status row is about the files
+    if (arrived.includes(false)) showStatus('local-send-status', 'err', 'The receive tab was closed before the text arrived.');
+    else showStatus('local-send-status', 'local-ok', 'Text sent to receive tab.');
+  });
+}
+
 function setupBC(files) {
-  if (localBC) { try { localBC.close(); } catch(e) {} }
+  closeLocalBC();
   const bc = new BroadcastChannel(localChannelId);
   localBC = bc;
   localReceiverSeen = false;
+  bc.deliveries = makeDeliveries();
+  let receiverTab = null;
+  bc.busy = null; // the run that is still sending files
 
   bc.onmessage = evt => {
     const d = evt.data;
+    if (d && d.type === 'got') bc.deliveries.got(d.id);
+    if (d && d.type === 'bye' && d.tab === receiverTab) {
+      bc.deliveries.lost();
+      localReceiverSeen = false;
+      if (bc.busy !== localSendRunId) return;
+      localSendRunId++;
+      showStatus('local-send-status', 'err', 'The receive tab was closed before the transfer finished.');
+    }
     if (!d || d.type !== 'request') return;
     localReceiverSeen = true;
+    receiverTab = d.tab;
+    bc.deliveries.answers = !!d.answers;
     const runId = ++localSendRunId;
     showStatus('local-send-status', 'local', 'Receiver connected. Sending…');
-    if (localPendingTexts.length) {
-      while (localPendingTexts.length) {
-        const text = localPendingTexts.shift();
-        bc.postMessage({ type: 'text', text, ts: Date.now() });
-        logText('sent', 'local', text);
-      }
-    }
+    if (localPendingTexts.length || !files.length) sendLocalTexts(bc, localPendingTexts.splice(0));
     if (files.length) {
-      sendLocalFilesLoop(files, bc, runId);
-    } else {
-      showStatus('local-send-status', 'local-ok', 'Text sent to receive tab.');
+      bc.busy = runId;
+      sendLocalFilesLoop(files, bc, runId).finally(() => { if (bc.busy === runId) bc.busy = null; });
     }
   };
 
@@ -1298,6 +1356,7 @@ function setupBC(files) {
 async function sendLocalFilesLoop(files, bc, runId) {
   const isCancelled = () => runId !== localSendRunId || localBC !== bc;
   let inFlight = null; // file being sent right now, so a stop can be logged
+  const arrivals = [];
   try {
     for (let idx = 0; idx < files.length; idx++) {
       if (isCancelled()) return;
@@ -1309,8 +1368,10 @@ async function sendLocalFilesLoop(files, bc, runId) {
       showTunnel('local-send', label);
       setTunnel('local-send', total === 0 ? 100 : 0, '');
       inFlight = file;
+      const id = nextSendId();
       bc.postMessage({
         type: 'meta',
+        id,
         name: file.name,
         size: total,
         mime: file.type || '',
@@ -1343,11 +1404,14 @@ async function sendLocalFilesLoop(files, bc, runId) {
       if (isCancelled()) return;
       bc.postMessage({ type: 'done' });
       inFlight = null;
-      logFile('sent', 'local', file, true);
+      arrivals.push(bc.deliveries.expect(id, ok => logFile('sent', 'local', file, ok)));
       setTunnel('local-send', 100, '');
     }
 
     if (isCancelled()) return;
+    showStatus('local-send-status', 'local', 'Almost done. Waiting for the receive tab to get everything…');
+    const arrived = await Promise.all(arrivals);
+    if (isCancelled() || arrived.includes(false)) return;
     const n = files.length;
     showStatus('local-send-status', 'local-ok', n > 1 ? 'Sent. All ' + n + ' files are ready to download in the receive tab.' : 'Sent. The file is ready to download in the receive tab.');
     finishTunnel('local-send');
@@ -1368,7 +1432,7 @@ function openLocalReceiveTab() {
 
 function stopLocalServer() {
   localSendRunId++;
-  if (localBC) { try { localBC.close(); } catch(e) {} localBC = null; }
+  closeLocalBC();
   localChannelId = null;
   const step2 = document.getElementById('local-step2');
   if (step2) step2.style.display = 'none';
@@ -1392,6 +1456,8 @@ function handleLocalParam(channelId) {
   let rChunks = [], rMeta = null, rSize = 0;
   let rStartedAt = 0, lastUiUpdate = 0;
   let heardFromSender = false;
+  const tab = Math.random().toString(36).slice(2); // tells the sender which receive tab is talking
+  window.addEventListener('pagehide', () => { if (localRecvBC === bc) bc.postMessage({ type: 'bye', tab }); });
 
   showStatus('local-recv-status', 'local', 'Connecting to sender…');
 
@@ -1403,6 +1469,7 @@ function handleLocalParam(channelId) {
 
     if (d.type === 'text') {
       buildTextCard('local-recv-list', String(d.text || ''), true);
+      if (d.id) bc.postMessage({ type: 'got', id: d.id });
       logText('received', 'local', String(d.text || ''));
       showStatus('local-recv-status', 'local-ok', 'Text received below.');
       return;
@@ -1431,6 +1498,7 @@ function handleLocalParam(channelId) {
       const isLast = !(typeof rMeta.count === 'number') || rMeta.index >= rMeta.count - 1;
       showStatus('local-recv-status', 'local-ok', isLast ? 'Done. Tap Save file to download.' : rMeta.name + ' ready. Receiving the next file…');
       buildDownload('local-recv-list', rChunks, rMeta, true);
+      if (rMeta.id) bc.postMessage({ type: 'got', id: rMeta.id });
       rChunks = [];
       rMeta = null;
       rSize = 0;
@@ -1440,7 +1508,7 @@ function handleLocalParam(channelId) {
   };
 
   setTimeout(() => {
-    if (localRecvBC === bc) bc.postMessage({ type: 'request' });
+    if (localRecvBC === bc) bc.postMessage({ type: 'request', tab, answers: true });
   }, 400);
 
   localRecvTimer = setTimeout(() => {
